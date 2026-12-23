@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>年的故事 - 眼控無障礙遊戲 | The Story of Nian</title>
+
+  <!-- Tailwind CSS for responsive layout & clean UI components -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js for procedural firecracker, Nian, dwell, and festive sound synthesis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts for crisp Traditional Chinese & English legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       CUSTOM FESTIVE THEME & ACCESSIBLE GAME STYLING
+       Matches the warm crimson, antique wood, and gold aesthetic of the
+       Chinese New Year courtyard storybook design.
+       ===================================================================== */
+    :root {
+      --crimson-dark: #3b0d0d;
+      --crimson-mid: #631616;
+      --crimson-bright: #9e1f1f;
+      --gold-light: #ffe394;
+      --gold-mid: #e6a93c;
+      --gold-dark: #9c6716;
+      --parchment: #fdf6e7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #240909;
+      color: #fff8eb;
+    }
+
+    /* Wood & crimson header/footer bars */
+    .hud-bar {
+      background: linear-gradient(180deg, #521414 0%, #360b0b 100%);
+      border-color: rgba(230, 169, 60, 0.45);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-footer {
+      background: linear-gradient(180deg, #3c0e0e 0%, #260707 100%);
+      border-color: rgba(230, 169, 60, 0.45);
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Step pills in header */
+    .step-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 215, 130, 0.25);
+      color: rgba(255, 236, 200, 0.72);
+      transition: all 0.25s ease;
+    }
+
+    .step-pill.active {
+      background: linear-gradient(180deg, #8f221b 0%, #5c120d 100%);
+      border: 2px solid #f7c75b;
+      color: #fff6dc;
+      box-shadow: 0 0 16px rgba(247, 199, 91, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .step-pill.done {
+      background: rgba(34, 115, 68, 0.35);
+      border-color: rgba(110, 231, 155, 0.6);
+      color: #d9ffe7;
+    }
+
+    /* Stylized tactile game buttons */
+    .game-btn {
+      background: linear-gradient(180deg, #75221a 0%, #4d120d 100%);
+      border: 1.5px solid rgba(240, 190, 95, 0.55);
+      color: #fff4db;
+      box-shadow: 0 3px 0 #260707, 0 5px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-btn:hover {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
+    }
+
+    .game-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #260707, 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .gold-btn {
+      background: linear-gradient(180deg, #ffda6b 0%, #e0961f 55%, #b86f0b 100%);
+      border: 2px solid #fff0b8;
+      color: #3d1206;
+      box-shadow: 0 4px 0 #6e3b04, 0 8px 22px rgba(230, 150, 20, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .gold-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .gold-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #6e3b04, 0 4px 10px rgba(230, 150, 20, 0.35);
+    }
+
+    /* Floating mission banner */
+    .mission-banner {
+      background: linear-gradient(180deg, rgba(112, 23, 20, 0.94) 0%, rgba(68, 12, 12, 0.95) 100%);
+      border: 2px solid rgba(245, 198, 92, 0.72);
+      border-top: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), inset 0 -1px 0 rgba(255, 224, 150, 0.25);
+    }
+
+    /* Settings parchment/crimson panel */
+    .settings-panel {
+      background: linear-gradient(160deg, rgba(64, 16, 16, 0.95) 0%, rgba(36, 8, 10, 0.97) 100%);
+      border: 2px solid rgba(242, 193, 92, 0.65);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 230, 165, 0.25);
+    }
+
+    .setting-card {
+      background: rgba(255, 245, 220, 0.06);
+      border: 1px solid rgba(242, 193, 92, 0.26);
+    }
+
+    .preset-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(242, 193, 92, 0.3);
+      color: #fdecc8;
+      transition: all 0.16s ease;
+    }
+
+    .preset-chip:hover {
+      background: rgba(242, 193, 92, 0.2);
+    }
+
+    .preset-chip.selected {
+      background: linear-gradient(180deg, #f7c75b 0%, #d48817 100%);
+      border-color: #fff1c2;
+      color: #3d1205;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(247, 199, 91, 0.45);
+    }
+
+    /* Custom range slider */
+    input[type="range"].festive-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 224, 160, 0.22);
+      outline: none;
+    }
+
+    input[type="range"].festive-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffe494 0%, #d98c16 100%);
+      border: 2.5px solid #fff8e2;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* Dwell-to-click progress overlay for buttons when enabled */
+    .dwell-progress-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 4px;
+      width: 0%;
+      background: #ffe07d;
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+
+    /* Canvas fills stage seamlessly */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: none;
+    }
+
+    /* Custom scrollbar inside settings modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(235, 180, 75, 0.45);
+      border-radius: 8px;
+    }
+
+    /* Gentle floating animation for victory modal */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(247, 199, 91, 0.4); }
+      50% { box-shadow: 0 0 26px rgba(255, 215, 100, 0.85); }
+    }
+    .animate-glow {
+      animation: pulseGlow 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ===================================================================
+       TOP ACCESSIBLE HUD NAVIGATION BAR
+       Displays game title, 3-step progress indicator, and quick controls.
+       =================================================================== -->
+  <header class="hud-bar border-b-2 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <!-- Left: Brand & Story Title -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="hidden sm:flex flex-col border-r border-amber-300/30 pr-3">
+        <span class="text-sm lg:text-base font-extrabold tracking-wide text-amber-100 leading-tight" data-i18n="appTitle">眼控無障礙遊戲</span>
+        <span class="text-[11px] text-amber-200/75 leading-tight" data-i18n="appSubtitle">Accessible Eye-Gaze Game</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-base lg:text-lg font-black text-amber-300 leading-tight" data-i18n="storyTitle">年的故事</span>
+        <span class="text-[11px] text-amber-100/75 leading-tight" data-i18n="storySubtitle">The Story of Nian</span>
+      </div>
+    </div>
+
+    <!-- Center: 3-Step Journey Indicators -->
+    <nav class="hidden md:flex items-center gap-2" aria-label="Game Progress">
+      <div id="stepPill1" class="step-pill active rounded-xl px-3 py-1.5 text-center min-w-[118px]">
+        <div class="text-xs font-bold leading-tight" data-i18n="step1Title">步驟 1: 設定</div>
+        <div class="text-[10px] opacity-80 leading-tight" data-i18n="step1Sub">Settings</div>
+      </div>
+      <div class="w-4 h-0.5 bg-amber-400/40 rounded"></div>
+      <div id="stepPill2" class="step-pill rounded-xl px-3 py-1.5 text-center min-w-[132px] relative">
+        <div class="text-xs font-bold leading-tight" data-i18n="step2Title">步驟 2: 點燃鞭炮</div>
+        <div class="text-[10px] opacity-80 leading-tight" data-i18n="step2Sub">Burn Firecrackers</div>
+        <span id="step2Badge" class="hidden absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-red-950 text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap shadow">進行中 ACTIVE</span>
+      </div>
+      <div class="w-4 h-0.5 bg-amber-400/40 rounded"></div>
+      <div id="stepPill3" class="step-pill rounded-xl px-3 py-1.5 text-center min-w-[132px] relative">
+        <div class="text-xs font-bold leading-tight" data-i18n="step3Title">步驟 3: 年獸被趕走</div>
+        <div class="text-[10px] opacity-80 leading-tight" data-i18n="step3Sub">Nian Chased Away</div>
+        <span id="step3Badge" class="hidden absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-emerald-300 text-emerald-950 text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap shadow">完成 CLEAR</span>
+      </div>
+    </nav>
+
+    <!-- Right: Utility Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnReplayAudio" class="game-btn dwell-clickable rounded-xl px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold" title="重聽題目 / Replay Audio">
+        <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <div class="text-left leading-tight hidden sm:block">
+          <div data-i18n="btnReplay">重聽題目</div>
+          <div class="text-[10px] text-amber-200/75 font-normal">Replay Audio</div>
+        </div>
+        <span class="dwell-progress-bar"></span>
+      </button>
+
+      <div class="hidden lg:flex items-center gap-1.5 bg-black/25 border border-amber-400/35 rounded-xl px-3 py-1.5 text-xs">
+        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" d="M12 7v5l3 2" />
+        </svg>
+        <div class="leading-tight">
+          <div class="text-amber-100 font-bold" data-i18n="hudDwellLabel">停留時間</div>
+          <div id="hudDwellValue" class="text-[10px] text-amber-300 font-bold">Dwell: 1.5s</div>
+        </div>
+      </div>
+
+      <button id="btnOpenSettings" class="game-btn dwell-clickable rounded-xl px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold" title="設定 / Settings">
+        <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <div class="text-left leading-tight hidden sm:block">
+          <div data-i18n="btnSettings">設定</div>
+          <div class="text-[10px] text-amber-200/75 font-normal">Settings</div>
+        </div>
+        <span class="dwell-progress-bar"></span>
+      </button>
+
+      <button id="btnLangToggle" class="game-btn dwell-clickable rounded-xl px-2.5 py-2 text-xs font-extrabold text-amber-200">
+        繁 / EN
+        <span class="dwell-progress-bar"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       MAIN INTERACTIVE STAGE
+       Contains the live high-DPI canvas, floating mission banner,
+       Page 1 (Settings), and Page 3 (Celebration overlay).
+       =================================================================== -->
+  <main id="stageContainer" class="relative flex-1 w-full overflow-hidden bg-[#1e0b0b]">
+
+    <!-- Full-stage responsive interactive simulation canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Floating Mission Prompt Banner (Shown in Page 2 & Page 3) -->
+    <div id="missionBanner" class="hidden absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto max-w-2xl mission-banner rounded-b-2xl px-4 sm:px-7 py-2 sm:py-2.5 text-center pointer-events-none">
+      <div class="flex items-center justify-center gap-2 text-sm sm:text-base md:text-lg font-extrabold text-amber-100">
+        <span class="text-amber-300">🔊</span>
+        <span id="missionPrimaryText">任務提示：請找出鞭炮，用眼動游標注視 1.5 秒點燃牠！</span>
+      </div>
+      <div id="missionSecondaryText" class="text-[11px] sm:text-xs text-amber-200/85 mt-0.5">
+        (Find the firecrackers and gaze for 1.5s to light them!)
+      </div>
+    </div>
+
+    <!-- Custom Toast / Message Box (Never uses alert()) -->
+    <div id="toastBox" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-20 right-4 z-50 bg-red-950/95 border-2 border-amber-400 text-amber-100 px-4 py-2.5 rounded-xl shadow-2xl text-sm font-bold max-w-xs">
+      通知訊息
+    </div>
+
+    <!-- ===============================================================
+         PAGE 1: SETTINGS PAGE (步驟 1: 設定)
+         Allows teachers/therapists to configure dwell seconds, required
+         firecrackers, target size, placement, audio, and custom photos.
+         =============================================================== -->
+    <section id="page1Settings" class="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/55 backdrop-blur-sm">
+      <div class="settings-panel rounded-3xl w-full max-w-4xl max-h-full flex flex-col overflow-hidden">
+
+        <!-- Settings Header -->
+        <div class="px-5 sm:px-7 py-4 border-b border-amber-400/30 flex items-center justify-between gap-3 bg-gradient-to-r from-red-950/80 via-red-900/50 to-red-950/80">
+          <div>
+            <div class="inline-flex items-center gap-2 bg-amber-400/20 border border-amber-300/40 rounded-full px-3 py-0.5 text-xs font-bold text-amber-200 mb-1">
+              <span>🏮</span>
+              <span data-i18n="page1Badge">頁面 1 • 遊戲設定頁 (Page 1: Settings)</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black text-amber-200 tracking-wide" data-i18n="settingsHeading">
+              年的故事 — 眼控無障礙遊戲設定
+            </h1>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-right text-xs text-amber-100/80">
+            <span class="text-3xl">🧨</span>
+            <div>
+              <div class="font-bold text-amber-200" data-i18n="readyTip">專為眼動儀 / 滑鼠 / 觸控設計</div>
+              <div data-i18n="readySub">無需點擊，注視即可點燃鞭炮</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Body (Scrollable on smaller screens) -->
+        <div class="p-4 sm:p-6 overflow-y-auto custom-scroll grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Setting 1: Gaze Dwell Duration (停留時間) -->
+          <div class="setting-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-amber-200 flex items-center gap-2">
+                  <span>👁️</span>
+                  <span data-i18n="setDwellTitle">注視停留時間 (Dwell Time)</span>
+                </h2>
+                <p class="text-xs text-amber-100/70 mt-0.5" data-i18n="setDwellDesc">游標接觸鞭炮多久後會自動點燃</p>
+              </div>
+              <div class="bg-amber-400/20 border border-amber-300/50 rounded-xl px-3 py-1 text-lg font-black text-amber-300">
+                <span id="lblDwellSec">1.5</span>s
+              </div>
+            </div>
+
+            <input id="inputDwellSlider" type="range" min="0.5" max="5.0" step="0.5" value="1.5" class="festive-slider w-full" />
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="preset-chip dwell-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="0.5">0.5s</button>
+              <button type="button" class="preset-chip dwell-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="1.0">1.0s</button>
+              <button type="button" class="preset-chip dwell-preset selected rounded-xl px-3 py-1.5 text-xs font-bold" data-val="1.5">1.5s</button>
+              <button type="button" class="preset-chip dwell-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="2.0">2.0s</button>
+              <button type="button" class="preset-chip dwell-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="3.0">3.0s</button>
+              <button type="button" class="preset-chip dwell-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="4.0">4.0s</button>
+            </div>
+          </div>
+
+          <!-- Setting 2: Required Firecrackers to Burn (點燃次數) -->
+          <div class="setting-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-amber-200 flex items-center gap-2">
+                  <span>🧨</span>
+                  <span data-i18n="setCountTitle">需點燃鞭炮次數 (Target Count)</span>
+                </h2>
+                <p class="text-xs text-amber-100/70 mt-0.5" data-i18n="setCountDesc">完成設定次數後，將播放年獸被趕走動畫</p>
+              </div>
+              <div class="bg-amber-400/20 border border-amber-300/50 rounded-xl px-3 py-1 text-lg font-black text-amber-300">
+                <span id="lblTargetCount">5</span> <span class="text-xs font-bold" data-i18n="unitString">串</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button type="button" id="btnCountMinus" class="game-btn rounded-xl w-11 h-11 text-xl font-black flex items-center justify-center">−</button>
+              <input id="inputCountSlider" type="range" min="1" max="10" step="1" value="5" class="festive-slider flex-1" />
+              <button type="button" id="btnCountPlus" class="game-btn rounded-xl w-11 h-11 text-xl font-black flex items-center justify-center">+</button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="preset-chip count-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="2">2 串</button>
+              <button type="button" class="preset-chip count-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="3">3 串</button>
+              <button type="button" class="preset-chip count-preset selected rounded-xl px-3 py-1.5 text-xs font-bold" data-val="5">5 串</button>
+              <button type="button" class="preset-chip count-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="7">7 串</button>
+              <button type="button" class="preset-chip count-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="10">10 串</button>
+            </div>
+          </div>
+
+          <!-- Setting 3: Firecracker Size & Movement Mode -->
+          <div class="setting-card rounded-2xl p-4 flex flex-col gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-amber-200 flex items-center gap-2">
+                <span>🎯</span>
+                <span data-i18n="setTargetTitle">鞭炮大小與出現位置 (Size & Position)</span>
+              </h2>
+              <p class="text-xs text-amber-100/70 mt-0.5" data-i18n="setTargetDesc">調整搜尋難度與感應範圍</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-100/90" data-i18n="sizeLabel">鞭炮大小：</span>
+                <div class="flex gap-1.5">
+                  <button type="button" class="preset-chip size-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="large" data-i18n="sizeLarge">大 (易)</button>
+                  <button type="button" class="preset-chip size-preset selected rounded-xl px-3 py-1.5 text-xs font-bold" data-val="medium" data-i18n="sizeMedium">中 (適中)</button>
+                  <button type="button" class="preset-chip size-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="small" data-i18n="sizeSmall">小 (挑戰)</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-100/90" data-i18n="posLabel">出現位置：</span>
+                <div class="flex gap-1.5">
+                  <button type="button" class="preset-chip pos-preset selected rounded-xl px-3 py-1.5 text-xs font-bold" data-val="random" data-i18n="posRandom">隨機位置 (訓練搜尋)</button>
+                  <button type="button" class="preset-chip pos-preset rounded-xl px-3 py-1.5 text-xs font-bold" data-val="fixed" data-i18n="posFixed">固定位置</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Setting 4: Audio, Voice & Accessibility -->
+          <div class="setting-card rounded-2xl p-4 flex flex-col gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-amber-200 flex items-center gap-2">
+                <span>🔊</span>
+                <span data-i18n="setAccessTitle">音效與無障礙輔助 (Audio & Assist)</span>
+              </h2>
+              <p class="text-xs text-amber-100/70 mt-0.5" data-i18n="setAccessDesc">開關語音題目朗讀、鞭炮音效及注視按鈕</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2">
+              <label class="flex items-center justify-between bg-black/20 rounded-xl px-3 py-2 cursor-pointer border border-amber-300/15 hover:border-amber-300/40">
+                <span class="text-xs font-bold text-amber-100" data-i18n="optSound">💥 鞭炮燃燒與年獸音效 (Sound FX)</span>
+                <input id="chkSound" type="checkbox" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between bg-black/20 rounded-xl px-3 py-2 cursor-pointer border border-amber-300/15 hover:border-amber-300/40">
+                <span class="text-xs font-bold text-amber-100" data-i18n="optVoice">🗣️ 語音朗讀任務提示 (Voice Prompts)</span>
+                <input id="chkVoice" type="checkbox" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between bg-black/20 rounded-xl px-3 py-2 cursor-pointer border border-amber-300/15 hover:border-amber-300/40">
+                <span class="text-xs font-bold text-amber-100" data-i18n="optDwellBtn">👁️ 按鈕支援注視選擇 (Dwell-Click UI)</span>
+                <input id="chkDwellButtons" type="checkbox" class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Setting 5: Custom Uploaded Photo Background & Nian Image (Full Width) -->
+          <div class="setting-card rounded-2xl p-4 md:col-span-2 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-amber-200 flex items-center gap-2">
+                  <span>🖼️</span>
+                  <span data-i18n="setImageTitle">自訂背景照片與年獸圖片 (Custom Background / Nian Photo)</span>
+                </h2>
+                <p class="text-xs text-amber-100/75 mt-0.5" data-i18n="setImageDesc">
+                  預設已內建雪景古宅背景與動態年獸；您也可上傳自己的照片作為遊戲背景或替換年獸圖片！
+                </p>
+              </div>
+              <button type="button" id="btnResetImages" class="game-btn rounded-xl px-3 py-1.5 text-xs font-bold hidden">
+                ↺ <span data-i18n="btnResetImg">恢復預設插畫</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Upload Background Photo -->
+              <label class="flex items-center gap-3 bg-black/25 hover:bg-black/35 border border-dashed border-amber-300/50 rounded-xl p-3 cursor-pointer transition">
+                <div id="bgPreviewThumb" class="w-14 h-14 rounded-lg bg-red-950/80 border border-amber-300/40 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                  🏯
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold text-amber-200" data-i18n="uploadBgTitle">上傳遊戲背景照片 (Background Photo)</div>
+                  <div id="bgFileStatus" class="text-[11px] text-amber-100/70 truncate mt-0.5" data-i18n="uploadBgDefault">目前：內建雪景紅燈籠古宅</div>
+                </div>
+                <input id="inputBgFile" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <!-- Upload Custom Nian Image -->
+              <label class="flex items-center gap-3 bg-black/25 hover:bg-black/35 border border-dashed border-amber-300/50 rounded-xl p-3 cursor-pointer transition">
+                <div id="nianPreviewThumb" class="w-14 h-14 rounded-lg bg-red-950/80 border border-amber-300/40 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                  🦁
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold text-amber-200" data-i18n="uploadNianTitle">上傳年獸圖片 (Nian Image)</div>
+                  <div id="nianFileStatus" class="text-[11px] text-amber-100/70 truncate mt-0.5" data-i18n="uploadNianDefault">目前：內建高精細動態年獸</div>
+                </div>
+                <input id="inputNianFile" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Footer CTA -->
+        <div class="px-5 sm:px-7 py-4 border-t border-amber-400/30 bg-black/30 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-amber-100/80 flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="settingsSummaryText">設定摘要：注視 1.5 秒點燃鞭炮，共需點燃 5 串即可趕走年獸！</span>
+          </div>
+          <button id="btnStartGame" class="gold-btn dwell-clickable animate-glow rounded-2xl px-8 py-3 text-base sm:text-lg font-black tracking-wide flex items-center gap-2 ml-auto">
+            <span>🧨</span>
+            <span data-i18n="btnStart">開始遊戲 Start Game</span>
+            <span>➔</span>
+            <span class="dwell-progress-bar"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         PAGE 3 OVERLAY: CELEBRATION CARD (After Nian Runs Away!)
+         Appears gracefully after the Nian-chased-away simulation plays.
+         =============================================================== -->
+    <section id="page3VictoryCard" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/35 pointer-events-auto">
+      <div class="settings-panel animate-float rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="text-5xl sm:text-6xl mb-3">🎆🧨🎉</div>
+        <div class="inline-block bg-emerald-500/25 border border-emerald-300/60 text-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full mb-2" data-i18n="victoryBadge">
+          任務成功 MISSION COMPLETE
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-amber-300 mb-2" data-i18n="victoryTitle">
+          太棒了！年獸被趕走了！
+        </h2>
+        <p id="victorySubText" class="text-sm sm:text-base text-amber-100/90 mb-6 leading-relaxed">
+          你成功找出了所有鞭炮並點燃 5 串，劈里啪啦的聲音和紅光把年獸嚇跑了！祝你新年快樂！
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btnPlayAgain" class="gold-btn dwell-clickable w-full sm:w-auto rounded-2xl px-6 py-3 text-base font-black flex items-center justify-center gap-2">
+            <span>🔄</span>
+            <span data-i18n="btnPlayAgain">再玩一次 Play Again</span>
+            <span class="dwell-progress-bar"></span>
+          </button>
+          <button id="btnBackToSettings" class="game-btn dwell-clickable w-full sm:w-auto rounded-2xl px-6 py-3 text-base font-bold flex items-center justify-center gap-2">
+            <span>⚙️</span>
+            <span data-i18n="btnBackSettings">返回設定 Settings</span>
+            <span class="dwell-progress-bar"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================
+       BOTTOM ACCESSIBLE STATUS BAR
+       Shows firecrackers burned count, visual icons, live gaze status,
+       and remaining count to chase away Nian.
+       =================================================================== -->
+  <footer class="hud-footer border-t-2 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30 shrink-0">
+    <!-- Left: Burned Firecrackers Progress -->
+    <div class="flex items-center gap-3">
+      <div class="text-xl sm:text-2xl">🔥</div>
+      <div>
+        <div class="text-xs sm:text-sm font-extrabold text-amber-100 leading-tight" data-i18n="footerBurnedLabel">已點燃鞭炮</div>
+        <div id="footerBurnedCounter" class="text-[11px] sm:text-xs text-amber-300 font-bold leading-tight">
+          Firecrackers Burned: 0 / 5 串 (次數設定: 5)
+        </div>
+      </div>
+      <!-- Dynamic Firecracker Icon Row -->
+      <div id="footerIconRow" class="hidden sm:flex items-center gap-1 ml-1"></div>
+    </div>
+
+    <!-- Center: Real-time Eye-Gaze Status Indicator -->
+    <div class="flex items-center gap-2 bg-black/25 border border-amber-400/30 rounded-xl px-3 py-1.5">
+      <span id="statusDot" class="text-base">🎯</span>
+      <div class="leading-tight">
+        <div id="footerStatusMain" class="text-xs sm:text-sm font-bold text-amber-100">準備開始遊戲</div>
+        <div id="footerStatusSub" class="text-[10px] sm:text-xs text-amber-200/75">Ready to start</div>
+      </div>
+    </div>
+
+    <!-- Right: Remaining Count Goal -->
+    <div class="text-right ml-auto sm:ml-0">
+      <div id="footerRemainMain" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight">
+        再點燃 5 次即可趕走年獸！
+      </div>
+      <div id="footerRemainSub" class="text-[10px] sm:text-xs text-amber-100/75 leading-tight">
+        Burn 5 more to chase away Nian!
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================
+       GAME LOGIC, SIMULATION ENGINE, AUDIO SYNTHESIS & CANVAS RENDERER
+       =================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =================================================================
+         1. BILINGUAL DICTIONARY (Traditional Chinese & English)
+         ================================================================= */
+      const I18N = {
+        zh: {
+          appTitle: '眼控無障礙遊戲',
+          appSubtitle: 'Accessible Eye-Gaze Game',
+          storyTitle: '年的故事',
+          storySubtitle: 'The Story of Nian',
+          step1Title: '步驟 1: 設定',
+          step1Sub: 'Settings',
+          step2Title: '步驟 2: 點燃鞭炮',
+          step2Sub: 'Burn Firecrackers',
+          step3Title: '步驟 3: 年獸被趕走',
+          step3Sub: 'Nian Chased Away',
+          btnReplay: '重聽題目',
+          hudDwellLabel: '停留時間',
+          btnSettings: '設定',
+          page1Badge: '頁面 1 • 遊戲設定頁 (Page 1: Settings)',
+          settingsHeading: '年的故事 — 眼控無障礙遊戲設定',
+          readyTip: '專為眼動儀 / 滑鼠 / 觸控設計',
+          readySub: '無需點擊，注視即可點燃鞭炮',
+          setDwellTitle: '注視停留時間 (Dwell Time)',
+          setDwellDesc: '游標接觸鞭炮多久後會自動點燃',
+          setCountTitle: '需點燃鞭炮次數 (Target Count)',
+          setCountDesc: '完成設定次數後，將播放年獸被趕走動畫',
+          unitString: '串',
+          setTargetTitle: '鞭炮大小與出現位置 (Size & Position)',
+          setTargetDesc: '調整搜尋難度與感應範圍',
+          sizeLabel: '鞭炮大小：',
+          sizeLarge: '大 (易)',
+          sizeMedium: '中 (適中)',
+          sizeSmall: '小 (挑戰)',
+          posLabel: '出現位置：',
+          posRandom: '隨機位置 (訓練搜尋)',
+          posFixed: '固定位置',
+          setAccessTitle: '音效與無障礙輔助 (Audio & Assist)',
+          setAccessDesc: '開關語音題目朗讀、鞭炮音效及注視按鈕',
+          optSound: '💥 鞭炮燃燒與年獸音效 (Sound FX)',
+          optVoice: '🗣️ 語音朗讀任務提示 (Voice Prompts)',
+          optDwellBtn: '👁️ 按鈕支援注視選擇 (Dwell-Click UI)',
+          setImageTitle: '自訂背景照片與年獸圖片 (Custom Background / Nian Photo)',
+          setImageDesc: '預設已內建雪景古宅背景與動態年獸；您也可上傳自己的照片作為遊戲背景或替換年獸圖片！',
+          btnResetImg: '恢復預設插畫',
+          uploadBgTitle: '上傳遊戲背景照片 (Background Photo)',
+          uploadBgDefault: '目前：內建雪景紅燈籠古宅',
+          uploadNianTitle: '上傳年獸圖片 (Nian Image)',
+          uploadNianDefault: '目前：內建高精細動態年獸',
+          btnStart: '開始遊戲 Start Game',
+          footerBurnedLabel: '已點燃鞭炮',
+          victoryBadge: '任務成功 MISSION COMPLETE',
+          victoryTitle: '太棒了！年獸被趕走了！',
+          btnPlayAgain: '再玩一次 Play Again',
+          btnBackSettings: '返回設定 Settings',
+          gazeLabel: '注視中',
+          gazeSub: 'Gaze Dwell'
+        },
+        en: {
+          appTitle: 'Accessible Eye-Gaze Game',
+          appSubtitle: '眼控無障礙遊戲',
+          storyTitle: 'The Story of Nian',
+          storySubtitle: '年的故事',
+          step1Title: 'Step 1: Settings',
+          step1Sub: '步驟 1: 設定',
+          step2Title: 'Step 2: Burn Firecrackers',
+          step2Sub: '步驟 2: 點燃鞭炮',
+          step3Title: 'Step 3: Nian Chased Away',
+          step3Sub: '步驟 3: 年獸被趕走',
+          btnReplay: 'Replay Audio',
+          hudDwellLabel: 'Dwell Time',
+          btnSettings: 'Settings',
+          page1Badge: 'Page 1 • Game Settings',
+          settingsHeading: 'The Story of Nian — Eye-Gaze Game Settings',
+          readyTip: 'Built for Eye-Tracker / Mouse / Touch',
+          readySub: 'No clicking needed — just gaze to light!',
+          setDwellTitle: 'Gaze Dwell Duration',
+          setDwellDesc: 'Seconds the cursor must stay on firecrackers to ignite',
+          setCountTitle: 'Required Firecrackers',
+          setCountDesc: 'Chasing-away animation plays after reaching this target',
+          unitString: 'sets',
+          setTargetTitle: 'Target Size & Placement',
+          setTargetDesc: 'Adjust search difficulty and hit-zone size',
+          sizeLabel: 'Target Size:',
+          sizeLarge: 'Large (Easy)',
+          sizeMedium: 'Medium',
+          sizeSmall: 'Small (Hard)',
+          posLabel: 'Placement:',
+          posRandom: 'Random (Visual Search)',
+          posFixed: 'Fixed Spot',
+          setAccessTitle: 'Audio & Accessibility',
+          setAccessDesc: 'Toggle sound effects, voice instructions, and UI dwell',
+          optSound: '💥 Firecracker & Nian Sound Effects',
+          optVoice: '🗣️ Spoken Voice Instructions (TTS)',
+          optDwellBtn: '👁️ Dwell-to-Click Navigation Buttons',
+          setImageTitle: 'Custom Background & Nian Image',
+          setImageDesc: 'Uses the snowy Chinese courtyard & animated Nian by default, or upload your own photo!',
+          btnResetImg: 'Reset Default Art',
+          uploadBgTitle: 'Upload Game Background Photo',
+          uploadBgDefault: 'Current: Built-in Snowy Courtyard',
+          uploadNianTitle: 'Upload Nian Character Image',
+          uploadNianDefault: 'Current: Built-in Animated Nian',
+          btnStart: 'Start Game 開始遊戲',
+          footerBurnedLabel: 'Firecrackers Burned',
+          victoryBadge: 'MISSION COMPLETE 任務成功',
+          victoryTitle: 'Amazing! Nian Was Chased Away!',
+          btnPlayAgain: 'Play Again 再玩一次',
+          btnBackSettings: 'Settings 返回設定',
+          gazeLabel: 'Gaze Dwell',
+          gazeSub: '注視中'
+        }
+      };
+
+      /* =================================================================
+         2. APPLICATION STATE & CONFIGURATION
+         ================================================================= */
+      const state = {
+        lang: 'zh',                 // 'zh' or 'en'
+        page: 1,                    // 1: Settings, 2: Gameplay, 3: Nian Chased Away
+        dwellRequired: 1.5,         // Preset dwell time in seconds
+        targetCount: 5,             // Required number of firecrackers to burn
+        burnedCount: 0,             // Completed firecrackers so far
+        targetSize: 'medium',       // 'large' | 'medium' | 'small'
+        placementMode: 'random',    // 'random' | 'fixed'
+        soundEnabled: true,
+        voiceEnabled: true,
+        dwellButtonsEnabled: false,
+
+        // Optional user-uploaded images (via FileReader / Object URL)
+        customBgImage: null,
+        customNianImage: null,
+
+        // Pointer / Eye-gaze tracking
+        pointer: {
+          x: -200,
+          y: -200,
+          active: false,
+          isHoveringFirecracker: false
+        },
+        dwellProgress: 0,           // Seconds accumulated on current firecracker
+        lastDwellChimeStep: -1,
+
+        // Firecracker entity state
+        firecracker: {
+          x: 0.36,                  // Normalized X (0..1)
+          y: 0.45,                  // Normalized Y (0..1)
+          scale: 1.0,
+          swayPhase: 0,
+          status: 'idle',           // 'idle' | 'burning' | 'respawning' | 'hidden'
+          tubes: [],                // 12 individual firecracker tubes
+          burnTimer: 0,
+          popIndex: 0,              // Pops from bottom (11) up to top (0)
+          nextPopTime: 0,
+          respawnTimer: 0,
+          hitRadius: 85,
+          spawnAnim: 1
+        },
+
+        // Nian Monster (年獸) animation state
+        nian: {
+          baseX: 0.76,
+          baseY: 0.56,
+          x: 0.76,
+          y: 0.56,
+          scale: 1.0,
+          breathPhase: 0,
+          mood: 'fierce',           // 'fierce' | 'scared' | 'fleeing' | 'gone'
+          flinchTimer: 0,
+          shakeIntensity: 0,
+          fleeProgress: 0,          // 0..1 during Stage 3 chase-away
+          facingRight: false,
+          jumpOffset: 0
+        },
+
+        // Stage 3 celebration timeline
+        victoryTimer: 0,
+        victoryModalShown: false,
+        screenShake: 0,
+        flashAlpha: 0,
+
+        // Particle systems
+        snowflakes: [],
+        sparks: [],
+        smoke: [],
+        confetti: [],
+        fireworks: [],
+        dustPuffs: [],
+        lanterns: [
+          { rx: 0.20, ry: 0.31, size: 1.05, phase: 0.2 },
+          { rx: 0.47, ry: 0.37, size: 0.78, phase: 1.6 },
+          { rx: 0.85, ry: 0.19, size: 0.90, phase: 3.1 }
+        ]
+      };
+
+      /* =================================================================
+         3. DOM REFERENCES
+         ================================================================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageContainer = document.getElementById('stageContainer');
+
+      const page1Settings = document.getElementById('page1Settings');
+      const page3VictoryCard = document.getElementById('page3VictoryCard');
+      const missionBanner = document.getElementById('missionBanner');
+      const missionPrimaryText = document.getElementById('missionPrimaryText');
+      const missionSecondaryText = document.getElementById('missionSecondaryText');
+      const toastBox = document.getElementById('toastBox');
+
+      const stepPill1 = document.getElementById('stepPill1');
+      const stepPill2 = document.getElementById('stepPill2');
+      const stepPill3 = document.getElementById('stepPill3');
+      const step2Badge = document.getElementById('step2Badge');
+      const step3Badge = document.getElementById('step3Badge');
+
+      const hudDwellValue = document.getElementById('hudDwellValue');
+      const footerBurnedCounter = document.getElementById('footerBurnedCounter');
+      const footerIconRow = document.getElementById('footerIconRow');
+      const footerStatusMain = document.getElementById('footerStatusMain');
+      const footerStatusSub = document.getElementById('footerStatusSub');
+      const footerRemainMain = document.getElementById('footerRemainMain');
+      const footerRemainSub = document.getElementById('footerRemainSub');
+      const statusDot = document.getElementById('statusDot');
+
+      const inputDwellSlider = document.getElementById('inputDwellSlider');
+      const lblDwellSec = document.getElementById('lblDwellSec');
+      const inputCountSlider = document.getElementById('inputCountSlider');
+      const lblTargetCount = document.getElementById('lblTargetCount');
+      const settingsSummaryText = document.getElementById('settingsSummaryText');
+      const victorySubText = document.getElementById('victorySubText');
+
+      const chkSound = document.getElementById('chkSound');
+      const chkVoice = document.getElementById('chkVoice');
+      const chkDwellButtons = document.getElementById('chkDwellButtons');
+
+      const inputBgFile = document.getElementById('inputBgFile');
+      const inputNianFile = document.getElementById('inputNianFile');
+      const bgPreviewThumb = document.getElementById('bgPreviewThumb');
+      const nianPreviewThumb = document.getElementById('nianPreviewThumb');
+      const bgFileStatus = document.getElementById('bgFileStatus');
+      const nianFileStatus = document.getElementById('nianFileStatus');
+      const btnResetImages = document.getElementById('btnResetImages');
+
+      /* =================================================================
+         4. SOUND SYNTHESIS ENGINE (Tone.js - Zero External Audio Files)
+         Generates realistic firecracker crackling, dwell chimes, Nian
+         startled growls, and festive pentatonic celebration music.
+         ================================================================= */
+      const AudioEngine = {
+        initialized: false,
+        crackleNoise: null,
+        crackleFilter: null,
+        boomSynth: null,
+        chimeSynth: null,
+        nianSynth: null,
+
+        async unlock() {
+          try {
+            if (typeof Tone === 'undefined') return;
+            if (Tone.context.state !== 'running') {
+              await Tone.start();
+            }
+            if (!this.initialized) {
+              this.crackleFilter = new Tone.Filter(1800, 'bandpass').toDestination();
+              this.crackleNoise = new Tone.NoiseSynth({
+                noise: { type: 'white' },
+                envelope: { attack: 0.001, decay: 0.065, sustain: 0 }
+              }).connect(this.crackleFilter);
+              this.crackleNoise.volume.value = -4;
+
+              this.boomSynth = new Tone.MembraneSynth({
+                pitchDecay: 0.06,
+                octaves: 4,
+                envelope: { attack: 0.002, decay: 0.25, sustain: 0.01, release: 0.25 }
+              }).toDestination();
+              this.boomSynth.volume.value = -6;
+
+              this.chimeSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.01, decay: 0.22, sustain: 0.05, release: 0.4 }
+              }).toDestination();
+              this.chimeSynth.volume.value = -10;
+
+              this.nianSynth = new Tone.Synth({
+                oscillator: { type: 'sawtooth' },
+                envelope: { attack: 0.04, decay: 0.35, sustain: 0.1, release: 0.3 }
+              }).toDestination();
+              this.nianSynth.volume.value = -12;
+
+              this.initialized = true;
+            }
+          } catch (err) {
+            console.warn('Audio unlock skipped:', err);
+          }
+        },
+
+        playDwellTick(progressRatio) {
+          if (!state.soundEnabled || !this.initialized) return;
+          try {
+            const notes = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
+            const idx = Math.min(notes.length - 1, Math.floor(progressRatio * notes.length));
+            this.chimeSynth.triggerAttackRelease(notes[idx], '32n');
+          } catch (e) {}
+        },
+
+        playFirecrackerPop(isBigBang = false) {
+          if (!state.soundEnabled || !this.initialized) return;
+          try {
+            this.crackleFilter.frequency.value = 1100 + Math.random() * 2400;
+            this.crackleNoise.triggerAttackRelease(isBigBang ? '16n' : '32n');
+            if (isBigBang || Math.random() < 0.45) {
+              const pitch = isBigBang ? 'C2' : (Math.random() < 0.5 ? 'G2' : 'D2');
+              this.boomSynth.triggerAttackRelease(pitch, '16n');
+            }
+          } catch (e) {}
+        },
+
+        playNianScared() {
+          if (!state.soundEnabled || !this.initialized) return;
+          try {
+            const now = Tone.now();
+            this.nianSynth.triggerAttackRelease('A2', '8n', now);
+            this.nianSynth.frequency.exponentialRampToValueAtTime(75, now + 0.35);
+          } catch (e) {}
+        },
+
+        playNianFleeSound() {
+          if (!state.soundEnabled || !this.initialized) return;
+          try {
+            const now = Tone.now();
+            this.nianSynth.triggerAttackRelease('D3', '8n', now);
+            this.nianSynth.frequency.exponentialRampToValueAtTime(55, now + 0.6);
+            // Celebratory Chinese pentatonic fanfare!
+            const melody = [
+              { n: 'C5', t: 0.4 }, { n: 'D5', t: 0.58 }, { n: 'E5', t: 0.76 },
+              { n: 'G5', t: 0.96 }, { n: 'A5', t: 1.18 }, { n: 'C6', t: 1.42 },
+              { n: 'G5', t: 1.72 }, { n: 'C6', t: 1.96 }
+            ];
+            melody.forEach((step) => {
+              this.chimeSynth.triggerAttackRelease(step.n, '8n', now + step.t);
+            });
+          } catch (e) {}
+        },
+
+        playSparkleSpawn() {
+          if (!state.soundEnabled || !this.initialized) return;
+          try {
+            const now = Tone.now();
+            this.chimeSynth.triggerAttackRelease('E5', '16n', now);
+            this.chimeSynth.triggerAttackRelease('G5', '16n', now + 0.08);
+          } catch (e) {}
+        }
+      };
+
+      /* =================================================================
+         5. SPEECH SYNTHESIS (Accessible Voice Instructions)
+         ================================================================= */
+      function speakPrompt(textZh, textEn) {
+        if (!state.voiceEnabled) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(state.lang === 'zh' ? textZh : textEn);
+          utterance.lang = state.lang === 'zh' ? 'zh-HK' : 'en-US';
+          utterance.rate = 0.95;
+          utterance.pitch = 1.05;
+
+          // Fallback voice matching if Cantonese isn't installed
+          const voices = window.speechSynthesis.getVoices();
+          if (state.lang === 'zh' && voices.length) {
+            const hk = voices.find((v) => v.lang.toLowerCase().includes('zh-hk'));
+            const tw = voices.find((v) => v.lang.toLowerCase().includes('zh-tw'));
+            const zh = voices.find((v) => v.lang.toLowerCase().startsWith('zh'));
+            if (hk || tw || zh) utterance.voice = hk || tw || zh;
+          }
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('TTS unavailable:', err);
+        }
+      }
+
+      function speakCurrentMission() {
+        if (state.page === 2) {
+          const sec = state.dwellRequired.toFixed(1).replace(/\.0$/, '');
+          speakPrompt(
+            `請找出鞭炮，用眼動游標注視 ${sec} 秒點燃牠！`,
+            `Find the firecrackers and gaze at them for ${sec} seconds to light them!`
+          );
+        } else if (state.page === 3) {
+          speakPrompt(
+            `太棒了！你點燃了所有鞭炮，成功把年獸趕走了！新年快樂！`,
+            `Amazing! You burned all the firecrackers and chased Nian away! Happy New Year!`
+          );
+        } else {
+          speakPrompt(
+            `歡迎來到年的故事眼控遊戲。請設定停留時間和鞭炮次數，然後按開始遊戲。`,
+            `Welcome to The Story of Nian eye-gaze game. Choose your settings and press Start Game.`
+          );
+        }
+      }
+
+      /* =================================================================
+         6. UI HELPERS, TOASTS & INTERNATIONALIZATION
+         ================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        toastBox.textContent = msg;
+        toastBox.classList.remove('opacity-0');
+        toastBox.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBox.classList.remove('opacity-100');
+          toastBox.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      function applyLanguage() {
+        const dict = I18N[state.lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        updateSettingsSummary();
+        updateHUD();
+      }
+
+      function updateSettingsSummary() {
+        const sec = state.dwellRequired.toFixed(1);
+        lblDwellSec.textContent = sec;
+        lblTargetCount.textContent = state.targetCount;
+        hudDwellValue.textContent = `Dwell: ${sec}s`;
+
+        if (state.lang === 'zh') {
+          settingsSummaryText.textContent =
+            `設定摘要：注視 ${sec} 秒點燃鞭炮，共需點燃 ${state.targetCount} 串即可趕走年獸！`;
+        } else {
+          settingsSummaryText.textContent =
+            `Summary: Gaze ${sec}s to ignite each firecracker. Burn ${state.targetCount} sets to chase Nian away!`;
+        }
+      }
+
+      function updateStepPills() {
+        [stepPill1, stepPill2, stepPill3].forEach((p) => {
+          p.classList.remove('active', 'done');
+        });
+        step2Badge.classList.add('hidden');
+        step3Badge.classList.add('hidden');
+
+        if (state.page === 1) {
+          stepPill1.classList.add('active');
+        } else if (state.page === 2) {
+          stepPill1.classList.add('done');
+          stepPill2.classList.add('active');
+          step2Badge.classList.remove('hidden');
+        } else if (state.page === 3) {
+          stepPill1.classList.add('done');
+          stepPill2.classList.add('done');
+          stepPill3.classList.add('active');
+          step3Badge.classList.remove('hidden');
+        }
+      }
+
+      function updateHUD() {
+        const secStr = state.dwellRequired.toFixed(1);
+        const remain = Math.max(0, state.targetCount - state.burnedCount);
+
+        // Mission Banner text
+        if (state.page === 2) {
+          if (state.firecracker.status === 'burning') {
+            missionPrimaryText.textContent = state.lang === 'zh'
+              ? '💥 劈里啪啦！鞭炮正在燃燒，年獸被嚇到了！'
+              : '💥 Crackle! The firecrackers are burning and scaring Nian!';
+            missionSecondaryText.textContent = state.lang === 'zh'
+              ? '(Firecrackers burning! Look at Nian getting startled!)'
+              : '(劈里啪啦！鞭炮正在燃燒！)';
+          } else {
+            missionPrimaryText.textContent = state.lang === 'zh'
+              ? `任務提示：請找出鞭炮，用眼動游標注視 ${secStr} 秒點燃牠！`
+              : `Mission: Find the firecrackers and gaze for ${secStr}s to light them!`;
+            missionSecondaryText.textContent = state.lang === 'zh'
+              ? `(Find the firecrackers and gaze for ${secStr}s to light them!)`
+              : `(請找出鞭炮，用眼動游標注視 ${secStr} 秒點燃牠！)`;
+          }
+        } else if (state.page === 3) {
+          missionPrimaryText.textContent = state.lang === 'zh'
+            ? '🎆 太棒了！鞭炮聲把年獸成功趕走了！'
+            : '🎆 Hooray! The loud firecrackers chased Nian away!';
+          missionSecondaryText.textContent = state.lang === 'zh'
+            ? '(Nian is running away! Happy Chinese New Year!)'
+            : '(年獸嚇得逃跑了！新年快樂！)';
+        }
+
+        // Bottom Left Counter
+        footerBurnedCounter.textContent = state.lang === 'zh'
+          ? `Firecrackers Burned: ${state.burnedCount} / ${state.targetCount} 串 (次數設定: ${state.targetCount})`
+          : `Burned: ${state.burnedCount} / ${state.targetCount} sets (Target: ${state.targetCount})`;
+
+        // Render mini firecracker icons
+        footerIconRow.innerHTML = '';
+        const maxIcons = Math.min(state.targetCount, 10);
+        for (let i = 0; i < maxIcons; i++) {
+          const span = document.createElement('span');
+          const isLit = i < state.burnedCount;
+          span.textContent = '🧨';
+          span.className = isLit
+            ? 'text-base sm:text-lg drop-shadow-[0_0_6px_rgba(255,190,60,0.9)] scale-110 transition-transform'
+            : 'text-base sm:text-lg opacity-30 grayscale';
+          footerIconRow.appendChild(span);
+        }
+
+        // Bottom Center Live Status
+        if (state.page === 1) {
+          statusDot.textContent = '⚙️';
+          footerStatusMain.textContent = state.lang === 'zh' ? '正在設定遊戲參數' : 'Configuring Game Settings';
+          footerStatusSub.textContent = state.lang === 'zh' ? '按下開始遊戲即可進入挑戰' : 'Press Start Game when ready';
+        } else if (state.page === 3) {
+          statusDot.textContent = '🎉';
+          footerStatusMain.textContent = state.lang === 'zh' ? '年獸已被成功趕走！' : 'Nian Has Been Chased Away!';
+          footerStatusSub.textContent = state.lang === 'zh' ? '恭喜完成所有鞭炮任務！' : 'Congratulations on completing the mission!';
+        } else if (state.firecracker.status === 'burning') {
+          statusDot.textContent = '💥';
+          footerStatusMain.textContent = state.lang === 'zh' ? '鞭炮燃燒模擬中！' : 'Firecracker Burning Simulation!';
+          footerStatusSub.textContent = state.lang === 'zh' ? '劈里啪啦！年獸好害怕！' : 'Pop! Pop! Nian is scared!';
+        } else if (state.pointer.isHoveringFirecracker) {
+          statusDot.textContent = '🎯';
+          const cur = Math.min(state.dwellRequired, state.dwellProgress).toFixed(1);
+          footerStatusMain.textContent = state.lang === 'zh'
+            ? '眼動游標正在點燃鞭炮！'
+            : 'Eye cursor lighting firecracker...';
+          footerStatusSub.textContent = `Eye cursor lighting firecracker... (${cur}s / ${secStr}s)`;
+        } else {
+          statusDot.textContent = '👀';
+          footerStatusMain.textContent = state.lang === 'zh'
+            ? '請移動游標找出並注視鞭炮'
+            : 'Move cursor to find and gaze at firecrackers';
+          footerStatusSub.textContent = state.lang === 'zh'
+            ? 'Hover cursor on firecrackers to start dwell'
+            : '請將游標停留在鞭炮上';
+        }
+
+        // Bottom Right Goal Counter
+        if (remain > 0) {
+          footerRemainMain.textContent = state.lang === 'zh'
+            ? `再點燃 ${remain} 次即可趕走年獸！`
+            : `Burn ${remain} more to chase away Nian!`;
+          footerRemainSub.textContent = state.lang === 'zh'
+            ? `Burn ${remain} more to chase away Nian!`
+            : `再點燃 ${remain} 次即可趕走年獸！`;
+        } else {
+          footerRemainMain.textContent = state.lang === 'zh'
+            ? '🎉 成功趕走年獸！'
+            : '🎉 Nian Chased Away!';
+          footerRemainSub.textContent = state.lang === 'zh'
+            ? 'Happy Chinese New Year!'
+            : '恭喜發財，新年快樂！';
+        }
+      }
+
+      /* =================================================================
+         7. CANVAS SIZING & HIGH-DPI SCALING
+         ================================================================= */
+      let viewW = 1280;
+      let viewH = 720;
+
+      function resizeCanvas() {
+        const rect = stageContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.max(320, rect.width);
+        viewH = Math.max(240, rect.height);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initSnowflakes();
+      }
+
+      /* =================================================================
+         8. FIRECRACKER & GAMEPLAY STATE MANAGEMENT
+         ================================================================= */
+      function buildFirecrackerTubes() {
+        const tubes = [];
+        // 12 staggered firecracker cylinders hanging down a central braid
+        for (let i = 0; i < 12; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          tubes.push({
+            index: i,
+            side,
+            offsetY: i * 16 - 88,
+            offsetX: side * (16 + (i % 3) * 3),
+            angle: side * (0.45 + (i % 2) * 0.14),
+            burned: false,
+            flash: 0
+          });
+        }
+        return tubes;
+      }
+
+      function placeFirecracker(isFirst = false) {
+        const fc = state.firecracker;
+        fc.tubes = buildFirecrackerTubes();
+        fc.status = 'idle';
+        fc.burnTimer = 0;
+        fc.popIndex = fc.tubes.length - 1; // Start burning from bottom tube
+        fc.nextPopTime = 0;
+        fc.spawnAnim = 0;
+
+        // Size multiplier from Settings
+        const sizeMap = { large: 1.22, medium: 1.0, small: 0.76 };
+        const baseScale = Math.min(viewW, viewH) < 560 ? 0.72 : 1.0;
+        fc.scale = (sizeMap[state.targetSize] || 1.0) * baseScale;
+        fc.hitRadius = 92 * fc.scale;
+
+        if (state.placementMode === 'fixed' || isFirst) {
+          // Classic position matching the reference mockup (left-center courtyard)
+          fc.x = viewW < 640 ? 0.32 : 0.36;
+          fc.y = 0.48;
+        } else {
+          // Pick a distinct random spot in the courtyard without overlapping Nian or HUD banner
+          const spots = [
+            { x: 0.17, y: 0.46 },
+            { x: 0.34, y: 0.44 },
+            { x: 0.49, y: 0.50 },
+            { x: 0.24, y: 0.62 },
+            { x: 0.43, y: 0.64 },
+            { x: 0.56, y: 0.42 },
+            { x: 0.16, y: 0.64 }
+          ];
+          // Avoid repeating the same spot twice in a row
+          const candidates = spots.filter((s) => Math.hypot(s.x - fc.x, s.y - fc.y) > 0.15);
+          const pick = candidates[Math.floor(Math.random() * candidates.length)] || spots[0];
+          fc.x = pick.x;
+          fc.y = pick.y;
+        }
+
+        state.dwellProgress = 0;
+        state.lastDwellChimeStep = -1;
+        AudioEngine.playSparkleSpawn();
+      }
+
+      function startGame() {
+        AudioEngine.unlock();
+        state.page = 2;
+        state.burnedCount = 0;
+        state.dwellProgress = 0;
+        state.victoryTimer = 0;
+        state.victoryModalShown = false;
+        state.sparks = [];
+        state.smoke = [];
+        state.confetti = [];
+        state.fireworks = [];
+        state.dustPuffs = [];
+
+        // Reset Nian to fierce standing stance on the right
+        state.nian.mood = 'fierce';
+        state.nian.x = state.nian.baseX;
+        state.nian.y = state.nian.baseY;
+        state.nian.scale = 1.0;
+        state.nian.fleeProgress = 0;
+        state.nian.facingRight = false;
+        state.nian.flinchTimer = 0;
+        state.nian.jumpOffset = 0;
+
+        page1Settings.classList.add('hidden');
+        page3VictoryCard.classList.add('hidden');
+        missionBanner.classList.remove('hidden');
+
+        placeFirecracker(true);
+        updateStepPills();
+        updateHUD();
+        speakCurrentMission();
+      }
+
+      function openSettingsPage() {
+        state.page = 1;
+        page1Settings.classList.remove('hidden');
+        page3VictoryCard.classList.add('hidden');
+        missionBanner.classList.add('hidden');
+        updateStepPills();
+        updateHUD();
+      }
+
+      function igniteFirecracker() {
+        const fc = state.firecracker;
+        if (fc.status !== 'idle') return;
+
+        fc.status = 'burning';
+        fc.burnTimer = 0;
+        fc.popIndex = fc.tubes.length - 1;
+        fc.nextPopTime = 0.05;
+        state.dwellProgress = 0;
+        state.pointer.isHoveringFirecracker = false;
+
+        // Nian immediately reacts with shock!
+        state.nian.mood = 'scared';
+        state.nian.flinchTimer = 2.4;
+        AudioEngine.playNianScared();
+        updateHUD();
+      }
+
+      function triggerNianChaseAway() {
+        state.page = 3;
+        state.firecracker.status = 'hidden';
+        state.nian.mood = 'fleeing';
+        state.nian.fleeProgress = 0;
+        state.nian.facingRight = true;
+        state.victoryTimer = 0;
+        state.victoryModalShown = false;
+
+        updateStepPills();
+        updateHUD();
+        AudioEngine.playNianFleeSound();
+        speakCurrentMission();
+
+        // Launch initial celebratory fireworks burst
+        for (let i = 0; i < 4; i++) {
+          spawnFirework(viewW * (0.2 + i * 0.2), viewH * (0.18 + Math.random() * 0.22));
+        }
+
+        // Update victory subtitle text
+        victorySubText.textContent = state.lang === 'zh'
+          ? `你成功找出了所有鞭炮並點燃 ${state.targetCount} 串，劈里啪啦的聲音和紅光把年獸嚇跑了！祝你新年快樂！`
+          : `You found and burned all ${state.targetCount} firecracker sets! The bright sparks and loud pops sent Nian running far away. Happy New Year!`;
+      }
+
+      /* =================================================================
+         9. PARTICLE SPAWNERS (Snow, Sparks, Smoke, Confetti, Fireworks)
+         ================================================================= */
+      function initSnowflakes() {
+        state.snowflakes = [];
+        const count = Math.min(90, Math.floor(viewW / 14));
+        for (let i = 0; i < count; i++) {
+          state.snowflakes.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: 1.5 + Math.random() * 3.2,
+            vy: 18 + Math.random() * 36,
+            vx: -10 + Math.random() * 20,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.4 + Math.random() * 0.55
+          });
+        }
+      }
+
+      function spawnFirecrackerExplosion(px, py, isFinalPop = false) {
+        const sparkCount = isFinalPop ? 42 : 20;
+        for (let i = 0; i < sparkCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (isFinalPop ? 140 : 90) + Math.random() * 240;
+          state.sparks.push({
+            x: px,
+            y: py,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            life: 0.35 + Math.random() * 0.45,
+            maxLife: 0.8,
+            size: 2 + Math.random() * 3.5,
+            color: Math.random() < 0.4 ? '#ffffff' : (Math.random() < 0.65 ? '#ffe066' : '#ff6b2b')
+          });
+        }
+
+        // Billowing smoke clouds
+        const smokeCount = isFinalPop ? 9 : 4;
+        for (let i = 0; i < smokeCount; i++) {
+          state.smoke.push({
+            x: px + (Math.random() - 0.5) * 26,
+            y: py + (Math.random() - 0.5) * 20,
+            vx: (Math.random() - 0.5) * 45,
+            vy: -25 - Math.random() * 45,
+            r: 14 + Math.random() * 18,
+            life: 0.8 + Math.random() * 0.7,
+            maxLife: 1.5
+          });
+        }
+
+        // Red Chinese firecracker paper scraps fluttering downward
+        const paperCount = isFinalPop ? 18 : 8;
+        for (let i = 0; i < paperCount; i++) {
+          state.confetti.push({
+            x: px + (Math.random() - 0.5) * 24,
+            y: py + (Math.random() - 0.5) * 20,
+            vx: (Math.random() - 0.5) * 190,
+            vy: -60 - Math.random() * 140,
+            w: 6 + Math.random() * 7,
+            h: 4 + Math.random() * 5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 10,
+            color: Math.random() < 0.82 ? '#d92626' : '#f7c75b',
+            life: 1.8 + Math.random() * 1.4
+          });
+        }
+
+        state.screenShake = Math.max(state.screenShake, isFinalPop ? 10 : 4.5);
+        state.flashAlpha = Math.max(state.flashAlpha, isFinalPop ? 0.32 : 0.14);
+      }
+
+      function spawnFirework(tx, ty) {
+        const palettes = [
+          ['#ffdf6b', '#ff5733', '#ffffff'],
+          ['#ff4d4d', '#ffd700', '#ff9966'],
+          ['#7dffb3', '#ffe680', '#ffffff']
+        ];
+        const pal = palettes[Math.floor(Math.random() * palettes.length)];
+        const count = 44;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+          const speed = 75 + Math.random() * 165;
+          state.fireworks.push({
+            x: tx,
+            y: ty,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.9 + Math.random() * 0.7,
+            maxLife: 1.6,
+            size: 2.5 + Math.random() * 2.5,
+            color: pal[i % pal.length]
+          });
+        }
+        AudioEngine.playFirecrackerPop(true);
+      }
+
+      function spawnDustPuff(px, py) {
+        state.dustPuffs.push({
+          x: px,
+          y: py,
+          vx: -40 - Math.random() * 55,
+          vy: -15 - Math.random() * 35,
+          r: 12 + Math.random() * 16,
+          life: 0.65,
+          maxLife: 0.65
+        });
+      }
+
+      /* =================================================================
+         10. UPDATE SIMULATION LOOP (dt in seconds)
+         ================================================================= */
+      let lastFireworkTime = 0;
+
+      function update(dt) {
+        // Decay screen flash & shake
+        state.screenShake = Math.max(0, state.screenShake - dt * 28);
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.6);
+
+        // Update gentle snowfall
+        for (const s of state.snowflakes) {
+          s.phase += dt * 1.4;
+          s.x += (s.vx + Math.sin(s.phase) * 14) * dt;
+          s.y += s.vy * dt;
+          if (s.y > viewH + 10) {
+            s.y = -10;
+            s.x = Math.random() * viewW;
+          }
+          if (s.x < -10) s.x = viewW + 10;
+          if (s.x > viewW + 10) s.x = -10;
+        }
+
+        // Lantern gentle breeze sway
+        for (const l of state.lanterns) {
+          l.phase += dt * 1.5;
+        }
+
+        // Update Firecracker & Eye-Gaze Dwell intersection (Page 2)
+        const fc = state.firecracker;
+        fc.swayPhase += dt * 2.2;
+        if (fc.spawnAnim < 1) {
+          fc.spawnAnim = Math.min(1, fc.spawnAnim + dt * 3.5);
+        }
+
+        if (state.page === 2) {
+          const fcPx = fc.x * viewW;
+          const fcPy = fc.y * viewH;
+
+          if (fc.status === 'idle') {
+            // Check intersection between pointer/gaze cursor and firecracker bounding ellipse
+            const dx = state.pointer.x - fcPx;
+            const dy = state.pointer.y - fcPy;
+            const hitRx = fc.hitRadius * 0.92;
+            const hitRy = fc.hitRadius * 1.38;
+            const normDist = (dx * dx) / (hitRx * hitRx) + (dy * dy) / (hitRy * hitRy);
+            const intersecting = state.pointer.active && normDist <= 1.0;
+
+            state.pointer.isHoveringFirecracker = intersecting;
+
+            if (intersecting) {
+              state.dwellProgress += dt;
+
+              // Subtle rising audio cue every 25% of dwell
+              const ratio = state.dwellProgress / state.dwellRequired;
+              const chimeStep = Math.floor(ratio * 4);
+              if (chimeStep > state.lastDwellChimeStep && chimeStep < 4) {
+                state.lastDwellChimeStep = chimeStep;
+                AudioEngine.playDwellTick(ratio);
+              }
+
+              // Small warming fuse sparks when dwell > 30%
+              if (ratio > 0.3 && Math.random() < 0.4) {
+                state.sparks.push({
+                  x: fcPx + (Math.random() - 0.5) * 16,
+                  y: fcPy + 105 * fc.scale,
+                  vx: (Math.random() - 0.5) * 70,
+                  vy: 20 + Math.random() * 50,
+                  life: 0.25,
+                  maxLife: 0.25,
+                  size: 2.2,
+                  color: '#ffe066'
+                });
+              }
+
+              if (state.dwellProgress >= state.dwellRequired) {
+                igniteFirecracker();
+              }
+            } else if (state.dwellProgress > 0) {
+              // Gentle eye-gaze decay so tiny eye blinks don't harshly reset progress
+              state.dwellProgress = Math.max(0, state.dwellProgress - dt * 0.85);
+              if (state.dwellProgress === 0) state.lastDwellChimeStep = -1;
+            }
+            updateHUD();
+          } else if (fc.status === 'burning') {
+            fc.burnTimer += dt;
+            if (fc.burnTimer >= fc.nextPopTime && fc.popIndex >= 0) {
+              const tube = fc.tubes[fc.popIndex];
+              tube.burned = true;
+              tube.flash = 1.0;
+
+              const popX = fcPx + tube.offsetX * fc.scale;
+              const popY = fcPy + tube.offsetY * fc.scale;
+              const isLast = fc.popIndex === 0;
+
+              spawnFirecrackerExplosion(popX, popY, isLast);
+              AudioEngine.playFirecrackerPop(isLast);
+
+              // Make Nian hop in fright on every few pops
+              if (fc.popIndex % 3 === 0) {
+                state.nian.jumpOffset = -22;
+              }
+
+              fc.popIndex--;
+              fc.nextPopTime = fc.burnTimer + (isLast ? 0.22 : 0.12 + Math.random() * 0.06);
+            }
+
+            // Finish burning sequence once all 12 tubes have popped
+            if (fc.popIndex < 0 && fc.burnTimer > fc.nextPopTime + 0.45) {
+              state.burnedCount++;
+              fc.status = 'respawning';
+              fc.respawnTimer = 0.65;
+              updateHUD();
+
+              if (state.burnedCount >= state.targetCount) {
+                triggerNianChaseAway();
+              }
+            }
+          } else if (fc.status === 'respawning') {
+            fc.respawnTimer -= dt;
+            if (fc.respawnTimer <= 0 && state.burnedCount < state.targetCount) {
+              placeFirecracker(false);
+              updateHUD();
+            }
+          }
+        }
+
+        // Update Nian Monster animation (idle breathing, scared flinch, or Stage 3 fleeing)
+        const nian = state.nian;
+        nian.breathPhase += dt * 3.0;
+        nian.jumpOffset += (0 - nian.jumpOffset) * Math.min(1, dt * 10);
+
+        if (nian.mood === 'scared') {
+          nian.flinchTimer -= dt;
+          nian.shakeIntensity = 9;
+          if (nian.flinchTimer <= 0 && state.page === 2) {
+            nian.mood = 'fierce';
+            nian.shakeIntensity = 0;
+          }
+        } else if (nian.mood === 'fleeing') {
+          state.victoryTimer += dt;
+          nian.fleeProgress = Math.min(1, nian.fleeProgress + dt * 0.34);
+          nian.shakeIntensity = (1 - nian.fleeProgress) * 6;
+
+          // First 0.22: panic hop in place; then gallop rapidly off to the far-right snowy hills
+          if (nian.fleeProgress < 0.22) {
+            nian.jumpOffset = -Math.abs(Math.sin(nian.fleeProgress * 38)) * 34;
+          } else {
+            const runT = (nian.fleeProgress - 0.22) / 0.78;
+            const ease = runT * runT;
+            nian.x = nian.baseX + ease * 0.48;
+            nian.y = nian.baseY - ease * 0.14;
+            nian.scale = Math.max(0.15, 1 - ease * 0.75);
+            nian.jumpOffset = -Math.abs(Math.sin(runT * Math.PI * 8)) * 28 * (1 - runT * 0.5);
+
+            // Snow dust puffs kicked up by fleeing paws
+            if (Math.random() < 0.45 && runT < 0.88) {
+              spawnDustPuff(nian.x * viewW - 30 * nian.scale, nian.y * viewH + 70 * nian.scale);
+            }
+          }
+
+          // Periodic celebratory fireworks in Stage 3
+          lastFireworkTime += dt;
+          if (lastFireworkTime > 0.75) {
+            lastFireworkTime = 0;
+            spawnFirework(
+              viewW * (0.15 + Math.random() * 0.7),
+              viewH * (0.14 + Math.random() * 0.32)
+            );
+          }
+
+          // Show the victory overlay card cleanly once Nian has fled off-screen
+          if (state.victoryTimer > 3.1 && !state.victoryModalShown) {
+            state.victoryModalShown = true;
+            page3VictoryCard.classList.remove('hidden');
+          }
+        } else {
+          nian.shakeIntensity = 0;
+        }
+
+        // Update Sparks
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const p = state.sparks[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.sparks.splice(i, 1);
+        }
+
+        // Update Smoke
+        for (let i = state.smoke.length - 1; i >= 0; i--) {
+          const s = state.smoke[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.r += 24 * dt;
+          s.life -= dt;
+          if (s.life <= 0) state.smoke.splice(i, 1);
+        }
+
+        // Update Red Paper Confetti
+        for (let i = state.confetti.length - 1; i >= 0; i--) {
+          const c = state.confetti[i];
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.vx *= 0.98;
+          c.vy += 260 * dt;
+          c.rot += c.vRot * dt;
+          c.life -= dt;
+          if (c.life <= 0 || c.y > viewH + 30) state.confetti.splice(i, 1);
+        }
+
+        // Update Fireworks
+        for (let i = state.fireworks.length - 1; i >= 0; i--) {
+          const f = state.fireworks[i];
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.vx *= 0.96;
+          f.vy = f.vy * 0.96 + 110 * dt;
+          f.life -= dt;
+          if (f.life <= 0) state.fireworks.splice(i, 1);
+        }
+
+        // Update Flee Dust Puffs
+        for (let i = state.dustPuffs.length - 1; i >= 0; i--) {
+          const d = state.dustPuffs[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.r += 20 * dt;
+          d.life -= dt;
+          if (d.life <= 0) state.dustPuffs.splice(i, 1);
+        }
+      }
+
+      /* =================================================================
+         11. HIGH-DETAIL PAINTERLY SCENE RENDERER
+         Draws either the user's uploaded background photo OR the rich
+         snowy traditional Chinese courtyard inspired by the mockup.
+         ================================================================= */
+      function drawCourtyardBackground() {
+        // If user uploaded a custom background photo, render it cleanly (cover mode)
+        if (state.customBgImage) {
+          const img = state.customBgImage;
+          const imgRatio = img.width / img.height;
+          const viewRatio = viewW / viewH;
+          let drawW, drawH, offsetX, offsetY;
+          if (viewRatio > imgRatio) {
+            drawW = viewW;
+            drawH = viewW / imgRatio;
+            offsetX = 0;
+            offsetY = (viewH - drawH) / 2;
+          } else {
+            drawH = viewH;
+            drawW = viewH * imgRatio;
+            offsetX = (viewW - drawW) / 2;
+            offsetY = 0;
+          }
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+          // Subtle festive vignette for high contrast
+          const vig = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, viewW * 0.25, viewW * 0.5, viewH * 0.5, viewW * 0.75);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(20,5,5,0.32)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+          return;
+        }
+
+        // Otherwise, paint the snowy traditional Chinese courtyard!
+        // 1. Crisp winter twilight-blue sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH * 0.65);
+        skyGrad.addColorStop(0, state.page === 3 ? '#2c2240' : '#7b8fa6');
+        skyGrad.addColorStop(0.55, state.page === 3 ? '#59334d' : '#b4c2cf');
+        skyGrad.addColorStop(1, '#dce3ea');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // 2. Distant snowy mountain silhouettes
+        ctx.fillStyle = 'rgba(130, 148, 168, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(0, viewH * 0.52);
+        ctx.quadraticCurveTo(viewW * 0.22, viewH * 0.28, viewW * 0.48, viewH * 0.48);
+        ctx.quadraticCurveTo(viewW * 0.72, viewH * 0.25, viewW, viewH * 0.46);
+        ctx.lineTo(viewW, viewH * 0.65);
+        ctx.lineTo(0, viewH * 0.65);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Courtyard Stone Wall & Distant Roofs (Right side)
+        const horizonY = viewH * 0.64;
+        ctx.fillStyle = '#c8ced4';
+        ctx.fillRect(viewW * 0.45, viewH * 0.39, viewW * 0.55, viewH * 0.26);
+
+        // Stone wall bricks pattern
+        ctx.strokeStyle = 'rgba(95, 105, 118, 0.3)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r < 6; r++) {
+          const yy = viewH * 0.42 + r * (viewH * 0.038);
+          ctx.beginPath();
+          ctx.moveTo(viewW * 0.45, yy);
+          ctx.lineTo(viewW, yy);
+          ctx.stroke();
+        }
+
+        // Snow cap along stone courtyard wall
+        ctx.fillStyle = '#edf3f8';
+        ctx.beginPath();
+        ctx.moveTo(viewW * 0.45, viewH * 0.39);
+        ctx.lineTo(viewW, viewH * 0.34);
+        ctx.lineTo(viewW, viewH * 0.39);
+        ctx.lineTo(viewW * 0.45, viewH * 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. Traditional Courtyard House (Left-Center)
+        const houseX = viewW * 0.08;
+        const houseW = viewW * 0.40;
+        const houseTop = viewH * 0.28;
+        const houseBot = horizonY + viewH * 0.06;
+
+        // Warm wood walls
+        ctx.fillStyle = '#5c3322';
+        ctx.fillRect(houseX, houseTop + 20, houseW, houseBot - houseTop - 20);
+
+        // Stone base plinth
+        ctx.fillStyle = '#8b929c';
+        ctx.fillRect(houseX - 6, houseBot - 28, houseW + 12, 28);
+
+        // Open Courtyard Wooden Doorway with warm golden interior glow
+        const doorX = houseX + houseW * 0.36;
+        const doorW = houseW * 0.28;
+        const doorY = houseTop + 44;
+        const doorH = houseBot - doorY - 12;
+        const doorGlow = ctx.createLinearGradient(doorX, doorY, doorX, doorY + doorH);
+        doorGlow.addColorStop(0, '#ffe09e');
+        doorGlow.addColorStop(0.6, '#d98c4a');
+        doorGlow.addColorStop(1, '#7a4526');
+        ctx.fillStyle = doorGlow;
+        ctx.fillRect(doorX, doorY, doorW, doorH);
+
+        // Door frame & wooden shutters
+        ctx.strokeStyle = '#3b1c12';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(doorX, doorY, doorW, doorH);
+
+        // Curved Snowy Tiled Roof
+        ctx.fillStyle = '#4f5d6b';
+        ctx.beginPath();
+        ctx.moveTo(houseX - viewW * 0.04, houseTop + 34);
+        ctx.quadraticCurveTo(houseX + houseW * 0.5, houseTop - 32, houseX + houseW + viewW * 0.04, houseTop + 28);
+        ctx.lineTo(houseX + houseW + viewW * 0.01, houseTop + 56);
+        ctx.lineTo(houseX - viewW * 0.01, houseTop + 56);
+        ctx.closePath();
+        ctx.fill();
+
+        // Thick snow layer resting on roof eaves
+        ctx.fillStyle = '#f2f7fc';
+        ctx.beginPath();
+        ctx.moveTo(houseX - viewW * 0.045, houseTop + 26);
+        ctx.quadraticCurveTo(houseX + houseW * 0.5, houseTop - 38, houseX + houseW + viewW * 0.045, houseTop + 22);
+        ctx.quadraticCurveTo(houseX + houseW * 0.5, houseTop - 8, houseX - viewW * 0.045, houseTop + 26);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Snowy Courtyard Ground & Stone Path
+        const snowGrad = ctx.createLinearGradient(0, horizonY, 0, viewH);
+        snowGrad.addColorStop(0, '#cfd9e3');
+        snowGrad.addColorStop(0.45, '#e8eef5');
+        snowGrad.addColorStop(1, '#bcc7d4');
+        ctx.fillStyle = snowGrad;
+        ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
+
+        // Soft snow drift mounds
+        ctx.fillStyle = '#f5f9fc';
+        ctx.beginPath();
+        ctx.ellipse(viewW * 0.25, viewH * 0.85, viewW * 0.28, viewH * 0.12, 0, 0, Math.PI * 2);
+        ctx.ellipse(viewW * 0.78, viewH * 0.88, viewW * 0.30, viewH * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6. Left Foreground Lacquered Red Wooden Pavilion Pillar
+        const pillarW = Math.max(24, viewW * 0.036);
+        const pillarX = viewW * 0.07;
+        const pillarGrad = ctx.createLinearGradient(pillarX, 0, pillarX + pillarW, 0);
+        pillarGrad.addColorStop(0, '#421210');
+        pillarGrad.addColorStop(0.35, '#82281e');
+        pillarGrad.addColorStop(0.7, '#591813');
+        pillarGrad.addColorStop(1, '#2b0908');
+        ctx.fillStyle = pillarGrad;
+        ctx.fillRect(pillarX, 0, pillarW, viewH * 0.88);
+
+        // Stone pillar base
+        ctx.fillStyle = '#7e868f';
+        ctx.beginPath();
+        ctx.roundRect(pillarX - 10, viewH * 0.85, pillarW + 20, 26, 8);
+        ctx.fill();
+
+        // Overhead wooden beam
+        ctx.fillStyle = '#471511';
+        ctx.fillRect(0, 0, viewW * 0.28, viewH * 0.07);
+
+        // 7. Right Foreground Winter Plum Tree Branch + Red Chinese Knot
+        ctx.strokeStyle = '#4a3022';
+        ctx.lineWidth = Math.max(6, viewW * 0.008);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(viewW + 10, viewH * 0.18);
+        ctx.quadraticCurveTo(viewW * 0.88, viewH * 0.14, viewW * 0.78, viewH * 0.04);
+        ctx.moveTo(viewW * 0.94, viewH * 0.16);
+        ctx.quadraticCurveTo(viewW * 0.90, viewH * 0.28, viewW * 0.83, viewH * 0.34);
+        ctx.stroke();
+
+        // Hanging Chinese Knot (中國結) on right branch
+        const knotX = viewW * 0.955;
+        const knotY = viewH * 0.42;
+        ctx.strokeStyle = '#c41e1e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(knotX, viewH * 0.24);
+        ctx.lineTo(knotX, knotY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#d12121';
+        ctx.save();
+        ctx.translate(knotX, knotY);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-10, -10, 20, 20);
+        ctx.restore();
+        // Tassel
+        ctx.strokeStyle = '#c41e1e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY + 13);
+        ctx.lineTo(knotX, knotY + 34);
+        ctx.stroke();
+
+        // 8. Glowing Swaying Red Lanterns
+        for (const l of state.lanterns) {
+          drawLantern(l.rx * viewW, l.ry * viewH, l.size * (viewW < 640 ? 0.72 : 1.0), l.phase);
+        }
+      }
+
+      function drawLantern(x, y, scale, phase) {
+        const sway = Math.sin(phase) * 0.08;
+        ctx.save();
+        ctx.translate(x, y - 28 * scale);
+        ctx.rotate(sway);
+
+        // Warm halo glow
+        const halo = ctx.createRadialGradient(0, 28 * scale, 4, 0, 28 * scale, 52 * scale);
+        halo.addColorStop(0, 'rgba(255, 165, 50, 0.5)');
+        halo.addColorStop(1, 'rgba(255, 100, 20, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 28 * scale, 52 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hanging cord
+        ctx.strokeStyle = '#5c1810';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -10 * scale);
+        ctx.lineTo(0, 12 * scale);
+        ctx.stroke();
+
+        // Lantern oval body
+        const lGrad = ctx.createRadialGradient(-4 * scale, 24 * scale, 4, 0, 28 * scale, 24 * scale);
+        lGrad.addColorStop(0, '#ff8e3c');
+        lGrad.addColorStop(0.55, '#d9261c');
+        lGrad.addColorStop(1, '#85100c');
+        ctx.fillStyle = lGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 28 * scale, 21 * scale, 18 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gold caps & ribs
+        ctx.fillStyle = '#e8b343';
+        ctx.fillRect(-9 * scale, 9 * scale, 18 * scale, 4 * scale);
+        ctx.fillRect(-8 * scale, 44 * scale, 16 * scale, 4 * scale);
+
+        // Red tassel
+        ctx.strokeStyle = '#d9261c';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, 48 * scale);
+        ctx.lineTo(0, 62 * scale);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /* =================================================================
+         12. NIAN MONSTER RENDERER (年獸)
+         Renders either the user's custom uploaded Nian image OR our
+         detailed animated green-gold-crimson Nian matching the reference!
+         ================================================================= */
+      function drawNianMonster() {
+        const nian = state.nian;
+        if (nian.fleeProgress >= 0.99) return;
+
+        const baseSize = Math.min(viewW * 0.24, viewH * 0.42);
+        const s = (baseSize / 200) * nian.scale;
+        const shakeX = nian.shakeIntensity ? (Math.random() - 0.5) * nian.shakeIntensity : 0;
+        const shakeY = nian.shakeIntensity ? (Math.random() - 0.5) * nian.shakeIntensity : 0;
+        const breath = Math.sin(nian.breathPhase) * 4 * s;
+
+        const cx = nian.x * viewW + shakeX;
+        const cy = nian.y * viewH + nian.jumpOffset + shakeY;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Ground shadow on the snow
+        ctx.fillStyle = 'rgba(20, 30, 45, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 108 * s - nian.jumpOffset * 0.6, 110 * s, 24 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flip horizontally when Nian turns tail to flee!
+        if (nian.facingRight) {
+          ctx.scale(-1, 1);
+        }
+
+        // If the user uploaded their own Nian character image, animate it directly!
+        if (state.customNianImage) {
+          const img = state.customNianImage;
+          const targetH = 260 * s;
+          const targetW = targetH * (img.width / img.height);
+          ctx.drawImage(img, -targetW / 2, -targetH / 2 + breath * 0.5, targetW, targetH);
+          drawNianReactions(s, nian.mood, nian.facingRight);
+          ctx.restore();
+          return;
+        }
+
+        // --- BUILT-IN ILLUSTRATED NIAN MONSTER (Matches Reference Artwork) ---
+
+        // 1. Curled Fiery Tail (behind body)
+        ctx.save();
+        const tailWag = Math.sin(nian.breathPhase * 2.2) * 0.15;
+        ctx.translate(92 * s, 18 * s);
+        ctx.rotate(tailWag);
+        ctx.strokeStyle = '#1f5732';
+        ctx.lineWidth = 7 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(48 * s, -10 * s, 58 * s, -64 * s);
+        ctx.stroke();
+        // Flame tip
+        const flameGrad = ctx.createRadialGradient(58 * s, -80 * s, 3 * s, 58 * s, -80 * s, 26 * s);
+        flameGrad.addColorStop(0, '#fff29c');
+        flameGrad.addColorStop(0.55, '#ff7324');
+        flameGrad.addColorStop(1, '#c91c12');
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.moveTo(58 * s, -112 * s);
+        ctx.quadraticCurveTo(80 * s, -82 * s, 58 * s, -60 * s);
+        ctx.quadraticCurveTo(36 * s, -82 * s, 58 * s, -112 * s);
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Back Legs & Gold Anklets
+        drawNianLeg(54 * s, 52 * s, s, nian.mood === 'fleeing' ? Math.sin(nian.fleeProgress * 45) * 14 * s : 0);
+        drawNianLeg(92 * s, 44 * s, s * 0.92, nian.mood === 'fleeing' ? -Math.sin(nian.fleeProgress * 45) * 14 * s : 0);
+
+        // 3. Muscular Emerald-Green Scaly Torso
+        const bodyGrad = ctx.createLinearGradient(-40 * s, -20 * s, 90 * s, 75 * s);
+        bodyGrad.addColorStop(0, '#2fa356');
+        bodyGrad.addColorStop(0.6, '#1b6e39');
+        bodyGrad.addColorStop(1, '#104022');
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#0c2614';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.ellipse(36 * s, 32 * s + breath * 0.5, 74 * s, 48 * s, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold ornate saddle/trim & red festive tassels
+        ctx.strokeStyle = '#f2be4b';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.arc(38 * s, 14 * s + breath * 0.5, 48 * s, 0.35, 2.3);
+        ctx.stroke();
+        for (let t = 0; t < 4; t++) {
+          ctx.fillStyle = '#d92626';
+          ctx.beginPath();
+          ctx.ellipse((14 + t * 22) * s, (54 - t * 3) * s + breath * 0.5, 4 * s, 10 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. Front Legs (Sturdy paws with gold bangles & silver claws)
+        const runSwing = nian.mood === 'fleeing' ? Math.sin(nian.fleeProgress * 45) * 18 * s : 0;
+        drawNianLeg(-52 * s, 42 * s, s * 1.05, runSwing);
+        drawNianLeg(-10 * s, 54 * s, s * 1.05, -runSwing);
+
+        // 5. Voluminous Fiery Red & White Mane
+        ctx.save();
+        ctx.translate(-26 * s, -28 * s + breath);
+        const maneSpikes = 18;
+        const maneGrad = ctx.createRadialGradient(0, 0, 26 * s, 0, 0, 96 * s);
+        maneGrad.addColorStop(0, '#b51414');
+        maneGrad.addColorStop(0.65, '#e83a1e');
+        maneGrad.addColorStop(1, '#f7e9e4');
+        ctx.fillStyle = maneGrad;
+        ctx.strokeStyle = '#5c0c0c';
+        ctx.lineWidth = 2.5 * s;
+        ctx.beginPath();
+        for (let i = 0; i < maneSpikes * 2; i++) {
+          const ang = (Math.PI * 2 * i) / (maneSpikes * 2);
+          const rad = i % 2 === 0 ? (88 + (i % 4) * 5) * s : 62 * s;
+          const mx = Math.cos(ang) * rad * 1.08;
+          const my = Math.sin(ang) * rad * 0.96;
+          if (i === 0) ctx.moveTo(mx, my);
+          else ctx.lineTo(mx, my);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 6. Golden Antlers / Horns
+        ctx.strokeStyle = '#c47b16';
+        ctx.fillStyle = '#e8a22a';
+        ctx.lineWidth = 3 * s;
+        // Left antler
+        ctx.beginPath();
+        ctx.moveTo(-24 * s, -44 * s);
+        ctx.quadraticCurveTo(-56 * s, -84 * s, -72 * s, -106 * s);
+        ctx.lineTo(-56 * s, -94 * s);
+        ctx.quadraticCurveTo(-36 * s, -72 * s, -12 * s, -48 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Right antler
+        ctx.beginPath();
+        ctx.moveTo(12 * s, -48 * s);
+        ctx.quadraticCurveTo(46 * s, -82 * s, 68 * s, -104 * s);
+        ctx.lineTo(54 * s, -86 * s);
+        ctx.quadraticCurveTo(32 * s, -68 * s, 22 * s, -42 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 7. Expressive Green & Gold Head
+        const headGrad = ctx.createRadialGradient(-8 * s, -8 * s, 10 * s, 0, 0, 56 * s);
+        headGrad.addColorStop(0, '#44ba67');
+        headGrad.addColorStop(0.75, '#1d753b');
+        headGrad.addColorStop(1, '#124a24');
+        ctx.fillStyle = headGrad;
+        ctx.strokeStyle = '#0e2916';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.ellipse(-6 * s, -2 * s, 50 * s, 44 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Fluffy orange forehead brow tufts
+        ctx.fillStyle = '#f59f20';
+        for (let b = -1; b <= 1; b++) {
+          ctx.beginPath();
+          ctx.arc((-6 + b * 20) * s, -34 * s, 14 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 8. Eyes (Fierce glowing orange normally, wide terrified eyes when scared/fleeing!)
+        const isScared = nian.mood === 'scared' || nian.mood === 'fleeing';
+        drawNianEye(-30 * s, -14 * s, s, isScared);
+        drawNianEye(14 * s, -14 * s, s, isScared);
+
+        // 9. Roaring / Gasping Golden Jaw & White Fangs
+        ctx.fillStyle = '#d9b566';
+        ctx.strokeStyle = '#2e1d0b';
+        ctx.lineWidth = 2.5 * s;
+        ctx.beginPath();
+        ctx.roundRect(-42 * s, 4 * s, 64 * s, 40 * s, 14 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Dark open mouth interior
+        ctx.fillStyle = '#470a0d';
+        ctx.beginPath();
+        ctx.roundRect(-34 * s, 10 * s, 48 * s, isScared ? 24 * s : 28 * s, 10 * s);
+        ctx.fill();
+
+        // Red tongue
+        ctx.fillStyle = '#d93434';
+        ctx.beginPath();
+        ctx.ellipse(-10 * s, 32 * s, 16 * s, 8 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sharp white fangs
+        ctx.fillStyle = '#fff9ec';
+        // Upper fangs
+        ctx.beginPath();
+        ctx.moveTo(-28 * s, 10 * s); ctx.lineTo(-22 * s, 24 * s); ctx.lineTo(-16 * s, 10 * s);
+        ctx.moveTo(-2 * s, 10 * s); ctx.lineTo(4 * s, 24 * s); ctx.lineTo(10 * s, 10 * s);
+        // Lower fangs
+        ctx.moveTo(-26 * s, 36 * s); ctx.lineTo(-21 * s, 25 * s); ctx.lineTo(-16 * s, 36 * s);
+        ctx.moveTo(-2 * s, 36 * s); ctx.lineTo(3 * s, 25 * s); ctx.lineTo(8 * s, 36 * s);
+        ctx.fill();
+
+        ctx.restore(); // end head/mane
+
+        // 10. Comic Scared / Fleeing Reaction Icons (! & sweat drops)
+        drawNianReactions(s, nian.mood, nian.facingRight);
+
+        ctx.restore();
+      }
+
+      function drawNianLeg(x, y, s, offsetX) {
+        ctx.save();
+        ctx.translate(x + offsetX, y);
+        ctx.fillStyle = '#1b6e39';
+        ctx.strokeStyle = '#0c2614';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.roundRect(-18 * s, -8 * s, 34 * s, 52 * s, 12 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold bangle ring
+        ctx.fillStyle = '#f2be4b';
+        ctx.beginPath();
+        ctx.roundRect(-20 * s, 24 * s, 38 * s, 11 * s, 5 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Paw & silver claws
+        ctx.fillStyle = '#145229';
+        ctx.beginPath();
+        ctx.ellipse(-2 * s, 44 * s, 22 * s, 11 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#eef3f7';
+        for (let c = -1; c <= 1; c++) {
+          ctx.beginPath();
+          ctx.moveTo((-6 + c * 11) * s, 44 * s);
+          ctx.lineTo((-10 + c * 11) * s, 55 * s);
+          ctx.lineTo((0 + c * 11) * s, 48 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawNianEye(x, y, s, isScared) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (isScared) {
+          // Huge panicked white eye with tiny trembling pupil
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#1a0a05';
+          ctx.lineWidth = 2.5 * s;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#111';
+          ctx.beginPath();
+          ctx.arc((Math.random() - 0.5) * 3 * s, (Math.random() - 0.5) * 3 * s, 4.5 * s, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Glowing fierce amber eye
+          ctx.fillStyle = '#ff6a00';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11 * s, 9 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff3b0';
+          ctx.beginPath();
+          ctx.arc(-1 * s, 0, 5 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawNianReactions(s, mood, facingRight = false) {
+        if (mood !== 'scared' && mood !== 'fleeing') return;
+        ctx.save();
+        // Anchor above Nian's head, then cancel horizontal mirror when Nian turns to flee
+        ctx.translate(-18 * s, -128 * s);
+        if (facingRight) {
+          ctx.scale(-1, 1);
+        }
+        // Bright yellow shock marks above Nian's head
+        ctx.fillStyle = '#ffe052';
+        ctx.strokeStyle = '#7a1208';
+        ctx.lineWidth = 3 * s;
+        ctx.font = `900 ${Math.round(36 * s)}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        const label = mood === 'fleeing' ? '救命!! 💦' : '嚇!! ❗';
+        ctx.strokeText(label, 0, 0);
+        ctx.fillText(label, 0, 0);
+        ctx.restore();
+      }
+
+      /* =================================================================
+         13. HANGING FIRECRACKERS RENDERER (鞭炮)
+         Draws the multi-tube red & gold Chinese firecracker string with
+         hover glow, burning fuse, and sequential tube pops.
+         ================================================================= */
+      function drawFirecrackers() {
+        const fc = state.firecracker;
+        if (fc.status === 'hidden' || fc.status === 'respawning') return;
+
+        const cx = fc.x * viewW;
+        const cy = fc.y * viewH;
+        const s = fc.scale * (0.4 + 0.6 * fc.spawnAnim);
+        const dwellRatio = Math.min(1, state.dwellProgress / state.dwellRequired);
+        const vibrate = state.pointer.isHoveringFirecracker ? Math.sin(performance.now() * 0.05) * (2 + dwellRatio * 4) : 0;
+        const sway = Math.sin(fc.swayPhase) * 0.045;
+
+        ctx.save();
+        ctx.translate(cx + vibrate, cy);
+        ctx.rotate(sway);
+
+        // Soft glowing target halo to help eye-gaze students spot the firecrackers
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
+        const haloRadius = (108 + pulse * 14 + dwellRatio * 24) * s;
+        const halo = ctx.createRadialGradient(0, 0, 15 * s, 0, 0, haloRadius);
+        if (state.pointer.isHoveringFirecracker) {
+          halo.addColorStop(0, 'rgba(255, 224, 102, 0.58)');
+          halo.addColorStop(0.6, 'rgba(255, 130, 30, 0.25)');
+          halo.addColorStop(1, 'rgba(255, 90, 0, 0)');
+        } else {
+          halo.addColorStop(0, 'rgba(255, 210, 95, 0.28)');
+          halo.addColorStop(1, 'rgba(255, 150, 30, 0)');
+        }
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hanging top red cord extending upward
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 4.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, -108 * s);
+        ctx.lineTo(0, -Math.max(220, cy + 40));
+        ctx.stroke();
+
+        // Golden decorative top knot
+        ctx.fillStyle = '#e8a825';
+        ctx.strokeStyle = '#6b120e';
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.arc(0, -104 * s, 10 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Central braided fuse running down the remaining tubes
+        const lowestUnburned = fc.tubes.reduce((acc, t) => (!t.burned ? Math.max(acc, t.offsetY) : acc), -100);
+        if (lowestUnburned > -95) {
+          ctx.strokeStyle = '#d4b483';
+          ctx.lineWidth = 4 * s;
+          ctx.beginPath();
+          ctx.moveTo(0, -96 * s);
+          ctx.lineTo(0, (lowestUnburned + 30) * s);
+          ctx.stroke();
+
+          // Glowing ember at bottom of fuse while dwelling or burning
+          if (fc.status === 'burning' || dwellRatio > 0.15) {
+            const fuseY = (lowestUnburned + 30) * s;
+            const sparkR = (8 + Math.random() * 10) * s;
+            const sg = ctx.createRadialGradient(0, fuseY, 1, 0, fuseY, sparkR * 2.2);
+            sg.addColorStop(0, '#ffffff');
+            sg.addColorStop(0.4, '#ffe066');
+            sg.addColorStop(1, 'rgba(255, 80, 0, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(0, fuseY, sparkR * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw each unburned individual firecracker cylinder
+        for (const t of fc.tubes) {
+          if (t.burned) continue;
+
+          ctx.save();
+          ctx.translate(t.offsetX * s, t.offsetY * s);
+          ctx.rotate(t.angle);
+
+          // Red cylinder body with cylindrical shading
+          const cylGrad = ctx.createLinearGradient(-22 * s, -9 * s, -22 * s, 9 * s);
+          cylGrad.addColorStop(0, '#ff4d38');
+          cylGrad.addColorStop(0.35, '#d61c1c');
+          cylGrad.addColorStop(1, '#7a0d0d');
+          ctx.fillStyle = cylGrad;
+          ctx.strokeStyle = '#3d0707';
+          ctx.lineWidth = 1.8 * s;
+
+          ctx.beginPath();
+          ctx.roundRect(-24 * s, -9 * s, 48 * s, 18 * s, 4 * s);
+          ctx.fill();
+          ctx.stroke();
+
+          // Gold festive end-bands & center foil markings
+          ctx.fillStyle = '#f7c75b';
+          ctx.fillRect(-19 * s, -8.5 * s, 4 * s, 17 * s);
+          ctx.fillRect(15 * s, -8.5 * s, 4 * s, 17 * s);
+          ctx.fillRect(-5 * s, -5 * s, 10 * s, 10 * s);
+
+          // Inner red diamond motif
+          ctx.fillStyle = '#b81414';
+          ctx.fillRect(-2.5 * s, -2.5 * s, 5 * s, 5 * s);
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* =================================================================
+         14. PARTICLES & EYE-GAZE DWELL CURSOR RENDERER
+         ================================================================= */
+      function drawParticles() {
+        // Snowflakes
+        ctx.fillStyle = '#ffffff';
+        for (const s of state.snowflakes) {
+          ctx.globalAlpha = s.alpha;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Nian flee snow dust puffs
+        for (const d of state.dustPuffs) {
+          const alpha = Math.max(0, d.life / d.maxLife) * 0.65;
+          ctx.fillStyle = `rgba(240, 246, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Firecracker smoke puffs
+        for (const sm of state.smoke) {
+          const alpha = Math.max(0, sm.life / sm.maxLife) * 0.45;
+          ctx.fillStyle = `rgba(235, 232, 225, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fluttering red & gold paper confetti
+        for (const c of state.confetti) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.globalAlpha = Math.min(1, c.life);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+
+        // Bright glowing sparks
+        for (const p of state.sparks) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Stage 3 celebratory sky fireworks
+        for (const f of state.fireworks) {
+          const alpha = Math.max(0, f.life / f.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Brief warm explosion flash overlay
+        if (state.flashAlpha > 0.005) {
+          ctx.fillStyle = `rgba(255, 225, 130, ${state.flashAlpha})`;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      /* Draws the accessible Eye-Gaze Reticle & Progress Ring matching the mockup */
+      function drawEyeGazeCursor() {
+        if (!state.pointer.active || state.page === 1) return;
+
+        const px = state.pointer.x;
+        const py = state.pointer.y;
+        const ratio = Math.min(1, state.dwellProgress / state.dwellRequired);
+        const hovering = state.pointer.isHoveringFirecracker && state.firecracker.status === 'idle';
+        const r = hovering ? 34 : 24;
+
+        ctx.save();
+        ctx.translate(px, py);
+
+        // Outer soft dark backing ring for high contrast against snow & firecrackers
+        ctx.fillStyle = hovering ? 'rgba(54, 18, 12, 0.78)' : 'rgba(30, 14, 14, 0.55)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ring track
+        ctx.strokeStyle = 'rgba(255, 225, 150, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Active golden progress arc
+        if (ratio > 0.005) {
+          ctx.strokeStyle = '#ffda66';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+        }
+
+        // Crisp stylized Eye Icon in center of cursor
+        ctx.fillStyle = '#fff8e8';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.quadraticCurveTo(0, -11, 14, 0);
+        ctx.quadraticCurveTo(0, 11, -14, 0);
+        ctx.fill();
+        // Iris & pupil
+        ctx.fillStyle = hovering ? '#c96c16' : '#5e3518';
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1c0c06';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-2, -2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Floating Dwell Label Pill next to cursor when intersecting firecracker
+        if (hovering || ratio > 0.05) {
+          const pillW = 124;
+          const pillH = 54;
+          const boxX = px + r + 14 + pillW > viewW ? -(r + 14 + pillW) : r + 14;
+          const boxY = -pillH / 2;
+
+          ctx.fillStyle = 'rgba(54, 16, 12, 0.92)';
+          ctx.strokeStyle = '#f7c75b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, pillW, pillH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#ffe594';
+          ctx.font = '800 13px "Noto Sans TC", sans-serif';
+          ctx.fillText(`🎯 ${I18N[state.lang].gazeLabel}`, boxX + 10, boxY + 19);
+
+          ctx.fillStyle = '#fff8eb';
+          ctx.font = '700 12px "Inter", sans-serif';
+          const curStr = Math.min(state.dwellRequired, state.dwellProgress).toFixed(1);
+          const reqStr = state.dwellRequired.toFixed(1);
+          ctx.fillText(`${curStr}s / ${reqStr}s`, boxX + 10, boxY + 40);
+        }
+
+        ctx.restore();
+      }
+
+      /* =================================================================
+         15. MASTER RENDER & ANIMATION LOOP
+         ================================================================= */
+      let lastTime = 0;
+
+      function render() {
+        ctx.save();
+        // Apply screen shake during firecracker pops
+        if (state.screenShake > 0.2) {
+          const sx = (Math.random() - 0.5) * state.screenShake;
+          const sy = (Math.random() - 0.5) * state.screenShake;
+          ctx.translate(sx, sy);
+        }
+
+        drawCourtyardBackground();
+        drawNianMonster();
+        drawFirecrackers();
+        drawParticles();
+        ctx.restore();
+
+        // Draw cursor cleanly outside shake transform
+        drawEyeGazeCursor();
+      }
+
+      function animate(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      /* =================================================================
+         16. POINTER, MOUSE & TOUCH INPUT HANDLERS (Full Eye-Gaze Support)
+         ================================================================= */
+      function updatePointerFromClient(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        state.pointer.x = clientX - rect.left;
+        state.pointer.y = clientY - rect.top;
+        state.pointer.active = true;
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        updatePointerFromClient(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        state.pointer.active = false;
+        state.pointer.isHoveringFirecracker = false;
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        AudioEngine.unlock();
+        if (e.touches.length > 0) {
+          updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', () => {
+        state.pointer.active = false;
+        state.pointer.isHoveringFirecracker = false;
+      });
+
+      /* Optional Dwell-to-Click support on UI Buttons for full eye-gaze navigation */
+      let uiDwellInterval = null;
+      function setupDwellButtons() {
+        document.querySelectorAll('.dwell-clickable').forEach((btn) => {
+          btn.addEventListener('mouseenter', () => {
+            if (!state.dwellButtonsEnabled) return;
+            const bar = btn.querySelector('.dwell-progress-bar');
+            const start = performance.now();
+            const duration = Math.max(800, state.dwellRequired * 1000);
+            clearInterval(uiDwellInterval);
+            uiDwellInterval = setInterval(() => {
+              const elapsed = performance.now() - start;
+              const pct = Math.min(100, (elapsed / duration) * 100);
+              if (bar) bar.style.width = `${pct}%`;
+              if (pct >= 100) {
+                clearInterval(uiDwellInterval);
+                if (bar) bar.style.width = '0%';
+                btn.click();
+              }
+            }, 35);
+          });
+
+          btn.addEventListener('mouseleave', () => {
+            clearInterval(uiDwellInterval);
+            const bar = btn.querySelector('.dwell-progress-bar');
+            if (bar) bar.style.width = '0%';
+          });
+        });
+      }
+
+      /* =================================================================
+         17. SETTINGS PAGE CONTROLS & CUSTOM IMAGE UPLOAD HANDLERS
+         ================================================================= */
+      function setDwellValue(val) {
+        state.dwellRequired = Math.max(0.5, Math.min(5.0, parseFloat(val) || 1.5));
+        inputDwellSlider.value = state.dwellRequired;
+        document.querySelectorAll('.dwell-preset').forEach((btn) => {
+          btn.classList.toggle('selected', parseFloat(btn.dataset.val) === state.dwellRequired);
+        });
+        updateSettingsSummary();
+        updateHUD();
+      }
+
+      function setTargetCountValue(val) {
+        state.targetCount = Math.max(1, Math.min(10, parseInt(val, 10) || 5));
+        inputCountSlider.value = state.targetCount;
+        document.querySelectorAll('.count-preset').forEach((btn) => {
+          btn.classList.toggle('selected', parseInt(btn.dataset.val, 10) === state.targetCount);
+        });
+        updateSettingsSummary();
+        updateHUD();
+      }
+
+      inputDwellSlider.addEventListener('input', (e) => setDwellValue(e.target.value));
+      document.querySelectorAll('.dwell-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setDwellValue(btn.dataset.val));
+      });
+
+      inputCountSlider.addEventListener('input', (e) => setTargetCountValue(e.target.value));
+      document.getElementById('btnCountMinus').addEventListener('click', () => setTargetCountValue(state.targetCount - 1));
+      document.getElementById('btnCountPlus').addEventListener('click', () => setTargetCountValue(state.targetCount + 1));
+      document.querySelectorAll('.count-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setTargetCountValue(btn.dataset.val));
+      });
+
+      document.querySelectorAll('.size-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.targetSize = btn.dataset.val;
+          document.querySelectorAll('.size-preset').forEach((b) => b.classList.toggle('selected', b === btn));
+        });
+      });
+
+      document.querySelectorAll('.pos-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.placementMode = btn.dataset.val;
+          document.querySelectorAll('.pos-preset').forEach((b) => b.classList.toggle('selected', b === btn));
+        });
+      });
+
+      chkSound.addEventListener('change', () => { state.soundEnabled = chkSound.checked; });
+      chkVoice.addEventListener('change', () => { state.voiceEnabled = chkVoice.checked; });
+      chkDwellButtons.addEventListener('change', () => { state.dwellButtonsEnabled = chkDwellButtons.checked; });
+
+      // Upload custom Background Photo
+      inputBgFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            state.customBgImage = img;
+            bgPreviewThumb.innerHTML = `<img src="${url}" alt="bg" class="w-full h-full object-cover" />`;
+            bgFileStatus.textContent = file.name;
+            btnResetImages.classList.remove('hidden');
+            showToast(state.lang === 'zh' ? '✅ 已載入自訂背景照片！' : '✅ Custom background loaded!');
+          };
+          img.onerror = () => showToast('⚠️ 圖片載入失敗，請選擇其他照片');
+          img.src = url;
+        } catch (err) {
+          showToast('⚠️ 無法讀取圖片檔案');
+        }
+      });
+
+      // Upload custom Nian Image
+      inputNianFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            state.customNianImage = img;
+            nianPreviewThumb.innerHTML = `<img src="${url}" alt="nian" class="w-full h-full object-cover" />`;
+            nianFileStatus.textContent = file.name;
+            btnResetImages.classList.remove('hidden');
+            showToast(state.lang === 'zh' ? '✅ 已載入自訂年獸圖片！' : '✅ Custom Nian image loaded!');
+          };
+          img.onerror = () => showToast('⚠️ 圖片載入失敗，請選擇其他圖片');
+          img.src = url;
+        } catch (err) {
+          showToast('⚠️ 無法讀取圖片檔案');
+        }
+      });
+
+      // Reset to built-in illustrated background & Nian
+      btnResetImages.addEventListener('click', () => {
+        state.customBgImage = null;
+        state.customNianImage = null;
+        inputBgFile.value = '';
+        inputNianFile.value = '';
+        bgPreviewThumb.innerHTML = '🏯';
+        nianPreviewThumb.innerHTML = '🦁';
+        bgFileStatus.textContent = I18N[state.lang].uploadBgDefault;
+        nianFileStatus.textContent = I18N[state.lang].uploadNianDefault;
+        btnResetImages.classList.add('hidden');
+        showToast(state.lang === 'zh' ? '已恢復預設雪景插畫與動態年獸' : 'Restored built-in illustrations');
+      });
+
+      // Primary Navigation Buttons
+      document.getElementById('btnStartGame').addEventListener('click', startGame);
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettingsPage);
+      document.getElementById('btnPlayAgain').addEventListener('click', startGame);
+      document.getElementById('btnBackToSettings').addEventListener('click', openSettingsPage);
+      document.getElementById('btnReplayAudio').addEventListener('click', () => {
+        AudioEngine.unlock();
+        speakCurrentMission();
+      });
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        state.lang = state.lang === 'zh' ? 'en' : 'zh';
+        applyLanguage();
+      });
+
+      /* =================================================================
+         18. INITIALIZE ON WINDOW LOAD
+         ================================================================= */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        placeFirecracker(true);
+        setupDwellButtons();
+        applyLanguage();
+        updateStepPills();
+        updateHUD();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
